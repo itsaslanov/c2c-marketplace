@@ -32,26 +32,26 @@ export default function LoginPage() {
     if (error) return setError(error.message ?? "Wrong or expired code.");
   }
 
-  if (isPending) return <main className="p-8">Loading…</main>;
+  if (isPending) return <div className="space-y-4">Loading…</div>;
 
   if (session) {
     return (
-      <main className="mx-auto max-w-sm space-y-4 p-8">
+      <div className="space-y-4">
         <p>
           Signed in as <b>{session.user.email}</b>
         </p>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           role: {session.user.role} · status: {session.user.status}
         </p>
         <button className="rounded border px-4 py-2" onClick={() => authClient.signOut()}>
           Sign out
         </button>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto max-w-sm space-y-4 p-8">
+    <div className="space-y-4">
       <h1 className="text-xl font-semibold">Log in</h1>
 
       {step === "email" ? (
@@ -64,7 +64,7 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded border px-3 py-2"
           />
-          <button disabled={loading} className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+          <button disabled={loading} className="w-full rounded bg-action px-4 py-2 text-action-ink disabled:opacity-50">
             {loading ? "Sending…" : "Send code"}
           </button>
         </form>
@@ -83,7 +83,7 @@ export default function LoginPage() {
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             className="w-full rounded border px-3 py-2 tracking-widest"
           />
-          <button disabled={loading} className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+          <button disabled={loading} className="w-full rounded bg-action px-4 py-2 text-action-ink disabled:opacity-50">
             {loading ? "Checking…" : "Log in"}
           </button>
           <button type="button" className="text-sm underline" onClick={() => setStep("email")}>
@@ -92,7 +92,7 @@ export default function LoginPage() {
         </form>
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-    </main>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
   );
 }

@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { siteConfig } from "@/config/site";
+import { FOOTER_LINKS } from "@/constants/navigation";
+
+// Figma D1 "footer": top border, padding 32/48, space-between. "© year Name" Meta muted · links Body/S muted, gap 24.
+// Desktop only (mobile has the TabBar instead).
+export function SiteFooter() {
+  return (
+    <footer className="hidden border-t border-line lg:block">
+      <div className="page-container flex items-center justify-between gap-8 pt-8 pb-12">
+        <p className="type-meta text-muted">
+          © {siteConfig.copyrightYear} {siteConfig.name}
+        </p>
+        <nav className="flex gap-6">
+          {FOOTER_LINKS.map((link) => (
+            <Link key={link.label} href={link.href} className="type-body-s text-muted hover:text-ink">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </footer>
+  );
+}

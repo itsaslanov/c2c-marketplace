@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { cn } from "@/lib/cn";
+import { Icon } from "./Icon";
+
+// Figma: <BottomSheet> (mobile) and <Modal> (desktop). Both use the native <dialog>,
+// which gives focus trapping, Esc to close and a backdrop for free.
+type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+};
+
+function useDialog(open: boolean) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return ref;
+}
+
+// Close when the backdrop (the <dialog> itself, outside the panel) is clicked.
+function onBackdropClick(onClose: () => void) {
+  return (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+}
+
+const backdrop = "backdrop:bg-ink-strong/40 open:flex";
+
+// BottomSheet: full width, radius 24 on top, padding 28/24/36/24, gap 16, title Heading/H2.
+export function BottomSheet({ open, onClose, title, children, className }: DialogProps) {
+  const ref = useDialog(open);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={onBackdropClick(onClose)}
+      aria-label={title}
+      className={cn(
+        backdrop,
+        "mt-auto mb-0 w-full max-w-none flex-col gap-4 rounded-t-3xl bg-card px-6 pt-7 pb-9 text-ink",
+        className,
+      )}
+    >
+      <h2 className="type-h2 text-ink-strong">{title}</h2>
+      {children}
+    </dialog>
+  );
+}
+
+// Modal: 440 wide, padding 32, radius 20, gap 16. Head: title (Heading/H2) + close (x).
+export function Modal({ open, onClose, title, children, className }: DialogProps) {
+  const ref = useDialog(open);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={onBackdropClick(onClose)}
+      aria-label={title}
+      className={cn(backdrop, "m-auto w-[440px] max-w-[calc(100%-32px)] flex-col gap-4 rounded-lg bg-card p-8 text-ink", className)}
+    >
+      <div className="flex items-center">
+        <h2 className="type-h2 flex-1 text-ink-strong">{title}</h2>
+        <button type="button" onClick={onClose} className="-m-2 rounded-full p-2 text-ink hover:bg-surface">
+          <Icon name="x" label="Close" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
