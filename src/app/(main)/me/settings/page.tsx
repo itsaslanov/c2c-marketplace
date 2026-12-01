@@ -1,13 +1,71 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import Link from "next/link";
+import { Suspense } from "react";
+import { AccountSettings } from "@/components/profile/AccountSettings";
+import { Icon } from "@/components/ui/Icon";
+import { PROFILE_COPY as T } from "@/constants/profile";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/session";
+import { avatarUrl } from "@/lib/storage";
 
-export default function Page() {
+export const metadata = { title: "Account settings" };
+
+// Account settings: Figma M18 (mobile) + D17 (desktop).
+// Mobile: header (back + "Account" H3) · body padding 12/24. Desktop: 240 sidebar + gap 64 + card (padding 40, radius 20).
+
+export default function SettingsPage() {
   return (
-    <ScreenPlaceholder
-      title={"Account settings"}
-      route={"/me/settings"}
-      mobile={"M18 Account settings, M19 Edit name sheet"}
-      desktop={"D17 Account settings"}
-      notes={"Email row; \"Linked with Kakao ✓ Verified\" + Switch account. No phone row."}
-    />
+    <Suspense fallback={null}>
+      <Settings />
+    </Suspense>
+  );
+}
+
+async function Settings() {
+  const user = await requireUser("/me/settings");
+  const profile = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { name: true, email: true, emailVerified: true, image: true, city: true, district: true },
+  });
+
+  return (
+    <>
+      <header className="flex items-center gap-3 px-4 pt-3 pb-3 lg:hidden">
+        <Link href="/me" className="-ml-2 flex size-11 items-center justify-center text-ink">
+          <Icon name="chevron-left" label={T.back} />
+        </Link>
+        <h1 className="type-h3 text-ink-strong">{T.settingsTitle}</h1>
+      </header>
+
+      <div className="px-6 pt-3 pb-10 lg:page-container lg:flex lg:items-start lg:gap-16 lg:pt-12 lg:pb-24">
+        {/* D17 sidebar: only "Profile & account" exists yet; the rest come with their features. */}
+        <nav className="hidden w-60 shrink-0 flex-col gap-1 lg:flex">
+          {T.settingsSidebar.map((item, i) =>
+            i === 0 ? (
+              <span key={item} className="type-label-m rounded-[10px] bg-card px-3.5 py-2.5 text-ink-strong">
+                {item}
+              </span>
+            ) : (
+              <span key={item} className="type-body-m px-3.5 py-2.5 text-muted" aria-disabled="true">
+                {item}
+              </span>
+            ),
+          )}
+        </nav>
+
+        <div className="flex-1 lg:rounded-lg lg:border lg:border-line lg:bg-card lg:p-10">
+          <h1 className="type-h1 mb-7 hidden text-ink-strong lg:block">{T.profileAndAccount}</h1>
+          <AccountSettings
+            data={{
+              name: profile.name,
+              email: profile.email,
+              emailVerified: profile.emailVerified,
+              avatarUrl: avatarUrl(profile.image),
+              city: profile.city,
+              district: profile.district,
+            }}
+          />
+        </div>
+      </div>
+    </>
   );
 }

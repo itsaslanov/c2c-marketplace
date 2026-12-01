@@ -45,6 +45,10 @@ export const LISTING_COPY = {
   meetSpotPlaceholder: "Search a station or neighborhood",
   privacy: "Buyers see the area, never your exact address.",
   post: "Post listing",
+  save: "Save changes",
+  saving: "Saving…",
+  editTitle: "Edit listing",
+  cancel: "Cancel",
   posting: "Posting…",
   about: "About this item",
   showMore: "Show more",
@@ -57,4 +61,42 @@ export const LISTING_COPY = {
   meetNear: (spot: string) => `Meet near ${spot}`,
   conditionLabel: "Condition",
   priceLabel: "Price",
+  saves: (n: number) => (n === 1 ? "1 save" : `${n} saves`),
+} as const;
+
+export const MY_LISTINGS_COPY = {
+  pageTitle: "Me",
+  noName: "No name yet",
+  title: "My listings",
+  sell: "Sell an item",
+  sellLink: "+ Sell an item",
+  tabs: { active: "Active", reserved: "Reserved", sold: "Sold" },
+  empty: { active: "No active listings yet.", reserved: "Nothing reserved right now.", sold: "Nothing sold yet." },
+  shortcuts: { saved: "Saved", reviews: "Reviews", settings: "Settings" },
+  sold: (n: number) => `${n} sold`,
+  more: "More actions",
+  edit: "Edit",
+  editListing: "Edit listing",
+  markReserved: "Mark as reserved",
+  markSold: "Mark as sold",
+  markActive: "Mark as active",
+  share: "Share",
+  linkCopied: "Link copied",
+  delete: "Delete listing",
+  deleteConfirmTitle: "Delete this listing?",
+  deleteConfirmText: "Buyers won't see it anymore. This can't be undone.",
+  deleteConfirm: "Delete",
+  cancel: "Cancel",
+  actionsTitle: "Listing actions",
+} as const;
+
+export const SAVED_COPY = {
+  title: "Saved",
+  available: "Available",
+  sold: "Sold",
+  emptyTitle: "Nothing saved yet",
+  // Figma text is cut off after "keep it here a…"; ending assumed.
+  emptyText: "Tap the heart on any listing to keep it here and come back to it later.",
+  emptySold: "None of your saved items have sold yet.",
+  browse: "Browse listings",
 } as const;

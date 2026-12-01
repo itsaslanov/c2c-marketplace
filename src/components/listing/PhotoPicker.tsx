@@ -18,6 +18,8 @@ export type PhotoItem = {
   status: "uploading" | "done" | "error";
   key?: string;
   error?: string;
+  /** Already saved on the listing (edit form): removing it here must not delete the file yet. */
+  existing?: boolean;
 };
 
 type Props = {
@@ -78,6 +80,7 @@ export function PhotoPicker({ items, setItems, error }: Props) {
 
   function remove(item: PhotoItem) {
     setItems((list) => list.filter((p) => p.id !== item.id));
+    if (item.existing) return; // deleted from storage only after the edit is saved
     URL.revokeObjectURL(item.preview);
     if (item.key) void discardPhotoUploads([item.key]);
   }

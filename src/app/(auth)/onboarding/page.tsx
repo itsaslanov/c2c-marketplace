@@ -1,13 +1,28 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { OnboardingForm } from "@/components/profile/OnboardingForm";
+import { AUTH_COPY } from "@/constants/auth";
+import { safeReturnTo } from "@/lib/return-to";
+import { requireUser } from "@/lib/session";
 
-export default function Page() {
+export const metadata = { title: "Finish your profile" };
+
+// Finish profile: Figma M16 (mobile) + D15 (desktop). Shown once, right after the first login.
+export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
-    <ScreenPlaceholder
-      title={"Finish profile"}
-      route={"/onboarding"}
-      mobile={"M16 Finish profile"}
-      desktop={"D15"}
-      notes={"Name, photo, area."}
-    />
+    <AuthShell mobileTop="code" back={{ href: "/", label: AUTH_COPY.back }}>
+      <Suspense fallback={null}>
+        <OnboardingGate searchParams={searchParams} />
+      </Suspense>
+    </AuthShell>
   );
+}
+
+async function OnboardingGate({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const raw = (await searchParams).next;
+  const next = safeReturnTo(Array.isArray(raw) ? raw[0] : raw);
+  const user = await requireUser(`/onboarding?next=${encodeURIComponent(next)}`, { allowIncomplete: true });
+  if (user.name) redirect(next); // already finished
+  return <OnboardingForm next={next} initialName="" />;
 }

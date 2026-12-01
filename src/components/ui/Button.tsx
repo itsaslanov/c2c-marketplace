@@ -1,13 +1,15 @@
 import { cn } from "@/lib/cn";
 
-// Figma: Button · Type = Primary | Secondary | Tonal · Size = M (40) | L (48). Radius 12, gap 8, Label/M.
-export type ButtonType = "primary" | "secondary" | "tonal";
+// Figma: Button · Type = Primary | Secondary | Tonal (+ Danger for destructive confirms) · Size = M (40) | L (48). Radius 12, gap 8, Label/M.
+export type ButtonType = "primary" | "secondary" | "tonal" | "danger";
 export type ButtonSize = "m" | "l";
 
 const types: Record<ButtonType, string> = {
   primary: "bg-action text-action-ink hover:brightness-110",
   secondary: "bg-card text-ink border border-line hover:bg-surface",
   tonal: "bg-surface text-ink hover:brightness-95",
+  // Not in the Foundations sheet: destructive confirms (e.g. "Delete listing"). Danger token, same shape.
+  danger: "bg-danger text-action-ink hover:brightness-110",
 };
 
 const sizes: Record<ButtonSize, string> = {
