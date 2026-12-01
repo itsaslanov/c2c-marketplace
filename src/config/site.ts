@@ -2,4 +2,5 @@
 export const siteConfig = {
   name: "Nabi",
   description: "Buy and sell secondhand items with foreigners living in Korea.",
+  copyrightYear: 2026,
 } as const;

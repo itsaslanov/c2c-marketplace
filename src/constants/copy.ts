@@ -1,0 +1,28 @@
+// Fixed UI texts (English only for v1).
+
+export const HOME_COPY = {
+  mobileHeadline: "What are you looking for today?",
+  mobileSearchPlaceholder: "Bikes, desks, phones…",
+  desktopSearchPlaceholder: "Search bikes, desks, phones…",
+  eyebrow: "Second-hand across Korea",
+  headline: "Good things, second time around",
+  // Figma text is cut off after "in yo…"; ending assumed. Confirm the full sentence.
+  intro: "Buy and sell with people all over Korea, in your own language.",
+  allLocations: "All of Korea",
+  allCategoriesChip: "All",
+  allCategoriesSidebar: "All items",
+  sectionTitle: "Recently added",
+  seeAll: "See all",
+  loadMore: "Load more items",
+  loadMoreHint: "New listings are added every few minutes",
+  empty: "No items match these filters yet.",
+} as const;
+
+export const FILTER_COPY = {
+  location: "Location",
+  category: "Category",
+  price: "Price",
+  priceMin: "Min ₩",
+  priceMax: "Max ₩",
+  condition: "Condition",
+} as const;

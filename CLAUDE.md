@@ -36,7 +36,8 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: Prisma 7 + Supabase connected (project currently in Tokyo, `ap-northeast-1`). Data API off.
 - Done: email-code login (Better Auth `emailOTP` + Resend) working. Test page at `/login`.
   Resend sends from `onboarding@resend.dev`, so codes only reach the Resend account email for now.
-- Next (test mode): listings CRUD (no photos yet).
+- Done: design tokens + Funnel fonts, ui components (01 Foundations), home page M1/D1 (mock feed).
+- Next (test mode): listings CRUD (no photos yet), then switch getFeedPage() to Prisma.
 - After test mode: Kakao/Google → photos (R2) → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -109,20 +110,50 @@ prisma/
   schema.prisma
   migrations/
 prisma.config.ts
+docs/
+  design-map.md   Figma screens/components → routes (screen IDs M#, D#, A#)
 src/
-  app/            routes (App Router)
-  components/     UI components (names match Figma)
+  app/
+    layout.tsx              root: fonts, metadata from siteConfig
+    (main)/                 header + footer shell (BottomNav later)
+      page.tsx              /                   M1 / D1
+      search/               /search             M31 M32 M34 / D26 D27
+      listings/new/         /listings/new       sell flow
+      listings/[id]/        /listings/[id]      detail
+      listings/[id]/edit/   edit                M28 / D25
+      users/[id]/           seller profile      M13 / D12
+      area/                 area picker         M37
+      chat/, chat/[roomId]/ chats + room        M29 M35 M27 / D3 D8 D9 D24
+      me/                   login required: page, listings, saved, notifications, settings
+    (auth)/                 no navbar, centered
+      login/, login/code/, onboarding/          M14–M16 / D13–D15
+    admin/                  sidebar shell, role = admin   A1–A7
+      reports/ listings/ users/ users/[id]/ reviews/ audit-log/
+    api/auth/[...all]/      Better Auth handler
+  components/
+    layout/       app shell: TopNav (desktop), TabBar (mobile), SiteFooter, Wordmark
+    home/         home page sections (M1 / D1): header, chips, filter sidebar, sort, feed
+    ui/           Figma Foundations components (Button, Chip, ListingCard, Condition, …)
+                  one file per component, named exports; showcase at /dev/ui (dev only)
+    dev/          temporary helpers (ScreenPlaceholder), delete when pages are built
   config/site.ts  siteConfig (brand name, description)
-  lib/            prisma client, auth, r2, helpers
-  constants/      fixed texts (condition labels, categories, etc.) in one place
-  proxy.ts        Next 16 proxy (former middleware)
+  constants/      fixed texts (condition labels, categories, auth limits) in one place
+  lib/            prisma, auth, auth-client, email, cn, format (later: r2)
+    listings/     feed.ts: URL filters ↔ FeedFilters, getFeedPage() (mock data until the Listing table exists)
+  generated/      Prisma client (git-ignored, from `prisma generate`)
+  proxy.ts        Next 16 proxy (former middleware), later: redirect /me + /admin to /login
 ```
+- Route groups `(main)` / `(auth)` only pick the layout; they don't appear in the URL.
+- Sheets/modals without their own URL (Link Kakao M17/D16, Edit name M19, BottomSheet actions)
+  are components, not routes.
+- When building a page, replace its `ScreenPlaceholder` and follow the screen IDs in `docs/design-map.md`.
 
 ## Data model (overview)
 - `User` (+ Better Auth `Session`, `Account`, `Verification`), with `role`, `status`, avatar, neighborhood.
 - `Listing`: seller, title, description, price, condition, category, status, location, `deletedAt`.
 - `ListingPhoto`: listing, R2 key of the full image + thumbnail, `position` (0–4).
-- `Category`: fixed list. `TODO: decide` the list.
+- Category: fixed list from the design (`src/constants/categories.ts`): furniture, electronics, kitchen,
+  clothing, bikes, books. Stored as a slug on Listing, not a table.
 - `ChatRoom` (one per listing + buyer) and `Message`.
 - `Favorite` (user + listing, unique pair).
 - `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).
@@ -162,6 +193,12 @@ src/
 ## Code conventions
 - TypeScript strict, no `any`. Named exports for components.
 - Fixed texts live in `src/constants/`, never inline in components.
+- Styling: only design tokens (`bg-surface`, `text-ink-strong`, `border-line`, `rounded-md`…) and the
+  text-style classes `type-*` (`type-h1`, `type-body-m`, `type-label-s`, `type-price-m`, `type-meta`…)
+  from `globals.css`. No raw hex, no Tailwind default colours (gray-500 etc.), no ad-hoc font sizes.
+- Build screens from `src/components/ui`; don't restyle a component inline, add a variant instead.
+- Icons: `<Icon name="heart" />` (Figma names, Lucide underneath, stroke 1.75). Join classes with `cn()` from `src/lib/cn.ts`.
+- Prices: `formatPrice()` from `src/lib/format.ts`. Condition levels: `src/constants/condition.ts`.
 - Every Server Action: validate input → check session + user status → do the work → return a typed result.
 - Testing for v1: `TODO: decide` (none / Vitest for helpers / Playwright for main flows).
 
@@ -189,3 +226,9 @@ src/
 - R2: 10 GB storage, 1M writes and 10M reads per month, free egress.
 - Resend: 100 emails/day, 3,000/month.
 - Vercel Hobby (if used): non-commercial use only. Upgrade before monetizing.
+
+## Design (use these instead of the Figma MCP)
+- `docs/design-map.md`: every screen (M = mobile, D = desktop, A = admin) and component, mapped to routes.
+- `docs/design-tokens.css`: exact colours, spacing, radius and text styles from Figma. Put them in `src/app/globals.css` (`@theme`). Fonts: Funnel Sans + Funnel Display via next/font.
+- `docs/specs/01-foundations.md`, `02-mobile.md`, `03-desktop.md`, `04-admin.md`: exact layout of every frame (auto layout direction, gap, padding, sizes, text styles, colour tokens, component instances). Search by frame name, e.g. `## M1 · Home feed`.
+- Build components from 01-foundations first, then screens. Use the spec numbers, don't guess from screenshots. Screenshots are only for the overall look.

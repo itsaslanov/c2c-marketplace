@@ -1,0 +1,20 @@
+import { Suspense } from "react";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { TabBar, TabBarView } from "@/components/layout/TabBar";
+import { TopNav } from "@/components/layout/TopNav";
+
+// Main app shell. Desktop (lg+): TopNav + footer. Mobile: fixed bottom TabBar
+// (84px, so content gets matching bottom padding); each mobile screen draws its own app bar.
+export default function MainLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <TopNav />
+      <main className="flex-1 pb-[104px] lg:pb-0">{children}</main>
+      <SiteFooter />
+      {/* TabBar reads the URL (usePathname), which Next 16 requires inside Suspense. */}
+      <Suspense fallback={<TabBarView />}>
+        <TabBar />
+      </Suspense>
+    </>
+  );
+}
