@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { ListingCard } from "@/components/ui/ListingCard";
 import { HOME_COPY } from "@/constants/copy";
-import { FEED_AUTO_PAGES } from "@/constants/feed";
+import { FEED_AUTO_PAGES, FEED_EAGER_CARDS } from "@/constants/feed";
 import type { FeedCard } from "@/lib/listings/filters";
 import { loadFeedPage } from "@/lib/listings/feed-actions";
 import { feedGridClass } from "./grid";
@@ -45,9 +45,10 @@ export function FeedList({ initialItems, initialCursor, query }: { initialItems:
   return (
     <>
       <div className={feedGridClass}>
-        {items.map((l) => (
+        {items.map((l, i) => (
           <ListingCard
             key={l.id}
+            eager={i < FEED_EAGER_CARDS}
             href={`/listings/${l.id}`}
             title={l.title}
             price={l.price}

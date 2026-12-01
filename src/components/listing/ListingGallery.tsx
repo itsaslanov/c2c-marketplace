@@ -69,7 +69,7 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
           <div onScroll={onScroll} className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto">
             {photos.map((src, i) => (
               <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
-                <Image src={src} alt={i === 0 ? title : ""} fill sizes="100vw" priority={i === 0} className="object-cover" />
+                <Image src={src} alt={i === 0 ? title : ""} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
               </div>
             ))}
           </div>
@@ -90,7 +90,7 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
       <div className="hidden flex-col gap-4 lg:flex">
         <div className="relative aspect-[664/560] overflow-hidden rounded-[16px]">
           {photos.length > 0 ? (
-            <Image src={photos[index]} alt={title} fill sizes="664px" priority className="object-cover" />
+            <Image src={photos[index]} alt={title} fill sizes="664px" preload className="object-cover" />
           ) : (
             <NoPhoto className="h-full" />
           )}
