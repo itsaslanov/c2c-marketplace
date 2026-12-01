@@ -13,9 +13,10 @@ import { CATEGORIES } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
 import { LISTING_COPY as T, LISTING_LIMITS } from "@/constants/listings";
 import { cn } from "@/lib/cn";
-import { createListing, type CreateListingState, type ListingField } from "@/lib/listings/actions";
+import { createListing, updateListing } from "@/lib/listings/actions";
+import type { ListingField, ListingFormState } from "@/lib/listings/listing-input";
 
-// Sell form, Figma M4 (mobile) + D4 (desktop).
+// Sell form, Figma M4 (mobile) + D4 (desktop). Also the edit form (M28 / D25) when given a listingId.
 // Fields (M4/D4): label Label/S ink-strong, gap 8 · field 52 (mobile) / 48 (desktop), radius 8, padding 0/16.
 const fieldClass =
   "type-body-m h-[52px] w-full rounded-sm border bg-card px-4 text-ink-strong outline-none transition placeholder:text-muted focus:border-ink-strong lg:h-12";
@@ -53,9 +54,22 @@ const formatDigits = (value: string) => {
   return digits ? Number(digits).toLocaleString("en-US") : "";
 };
 
-export function ListingForm() {
-  const [state, action, pending] = useActionState<CreateListingState, FormData>(createListing, {});
-  const v = state.values ?? {};
+type ListingFormProps = {
+  /** Edit mode: the listing to update. */
+  listingId?: string;
+  /** Edit mode: current values, same shape as the form fields ("title", "price", "free": "on", …). */
+  initial?: Record<string, string>;
+  /** Edit mode: photos already on the listing. */
+  initialPhotos?: PhotoItem[];
+};
+
+export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingFormProps) {
+  const isEdit = !!listingId;
+  const [state, action, pending] = useActionState<ListingFormState, FormData>(
+    isEdit ? updateListing.bind(null, listingId) : createListing,
+    {},
+  );
+  const v = state.values ?? initial ?? {};
   const err = (f: ListingField) => state.errors?.[f];
 
   // Controlled bits (they change other parts of the form). Seeded from the last submit after an error.
@@ -66,18 +80,19 @@ export function ListingForm() {
   const [city, setCity] = useState(v.city ?? "");
   const districts = getCity(city)?.districts ?? [];
   // Photos live here (outside the keyed <form>) so uploads survive a failed submit.
-  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
   const uploading = photos.some((p) => p.status === "uploading");
 
   const postButton = (
     <Button type="submit" fullWidth disabled={pending || uploading}>
-      {pending ? T.posting : uploading ? T.photoUploading : T.post}
+      {pending ? (isEdit ? T.saving : T.posting) : uploading ? T.photoUploading : isEdit ? T.save : T.post}
     </Button>
   );
 
   return (
     // key: remount with the submitted values after a failed submit (React resets forms after actions).
     <form key={JSON.stringify(v)} action={action} noValidate className="flex flex-col lg:flex-row lg:gap-12">
+      {isEdit && <input type="hidden" name="revision" value={v.revision ?? ""} />}
       <div className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-8 lg:p-0">
         {state.message && <StatusBanner tone="suspended" title={state.message} />}
 
@@ -251,14 +266,19 @@ export function ListingForm() {
   );
 }
 
-// Mobile header (M4): close (x) · "New listing" (H3) — 56 high.
-export function NewListingMobileHeader() {
+// Mobile header (M4 / M28): close (x) · title (H3) · optional "Cancel" (Label/S muted), 56 high.
+export function ListingFormMobileHeader({ title, closeHref = "/", cancelHref }: { title: string; closeHref?: string; cancelHref?: string }) {
   return (
     <header className="flex h-14 items-center gap-1 pr-4 pl-1 lg:hidden">
-      <Link href="/" className="flex size-11 items-center justify-center rounded-full text-ink">
+      <Link href={closeHref} className="flex size-11 items-center justify-center rounded-full text-ink">
         <Icon name="x" label="Close" />
       </Link>
-      <h1 className="type-h3 text-ink-strong">{T.newTitle}</h1>
+      <h1 className="type-h3 flex-1 text-ink-strong">{title}</h1>
+      {cancelHref && (
+        <Link href={cancelHref} className="type-label-s text-muted">
+          {T.cancel}
+        </Link>
+      )}
     </header>
   );
 }

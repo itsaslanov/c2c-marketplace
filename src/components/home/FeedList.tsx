@@ -48,6 +48,9 @@ export function FeedList({ initialItems, initialCursor, query }: { initialItems:
         {items.map((l, i) => (
           <ListingCard
             key={l.id}
+            id={l.id}
+            saved={l.saved}
+            own={l.own}
             eager={i < FEED_EAGER_CARDS}
             href={`/listings/${l.id}`}
             title={l.title}

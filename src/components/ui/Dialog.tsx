@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 
@@ -75,4 +75,17 @@ export function Modal({ open, onClose, title, children, className }: DialogProps
       {children}
     </dialog>
   );
+}
+
+// Desktop (lg, 1024px+) gets the Modal, smaller screens the BottomSheet. Same props as both.
+const desktopQuery = "(min-width: 64rem)";
+function subscribeDesktop(onChange: () => void) {
+  const mq = window.matchMedia(desktopQuery);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+export function ResponsiveDialog(props: DialogProps) {
+  const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
+  return isDesktop ? <Modal {...props} /> : <BottomSheet {...props} />;
 }

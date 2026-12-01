@@ -1,99 +1,140 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCity, isValidArea } from "@/constants/areas";
-import { isCategorySlug } from "@/constants/categories";
-import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
-import { LISTING_LIMITS } from "@/constants/listings";
+import type { ListingStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { objectExists, thumbKeyFor } from "@/lib/storage";
+import { deleteObjects, objectExists, thumbKeyFor } from "@/lib/storage";
+import { parseListingForm, type ListingFormState } from "./listing-input";
 import { ownsPhotoKey } from "./photo-keys";
 
-export type ListingField = "photos" | "title" | "category" | "price" | "condition" | "description" | "city" | "district" | "meetSpot";
+// Listing writes. Order: validate input → check session + user status (+ ownership) → write.
 
-export type CreateListingState = {
-  errors?: Partial<Record<ListingField, string>>;
-  message?: string;
-  /** What the user typed, so the form can be refilled after an error (React resets forms after an action). */
-  values?: Record<string, string>;
-};
+const SUSPENDED = "Your account is suspended, so you can't change listings.";
 
-const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
+/** Every photo needs BOTH files in storage: the full image and its thumbnail (cards show the thumbnail). */
+async function photosUploaded(keys: string[]) {
+  return (await Promise.all(keys.flatMap((k) => [objectExists(k), objectExists(thumbKeyFor(k))]))).every(Boolean);
+}
 
-/**
- * Create a listing from the sell form (Figma M4 / D4).
- * Order: validate input → check session + user status → write → redirect.
- */
-export async function createListing(_prev: CreateListingState, data: FormData): Promise<CreateListingState> {
-  const values = Object.fromEntries([...data.entries()].filter(([k]) => k !== "photoKeys").map(([k, v]) => [k, String(v)]));
-  // Photo keys in display order (first = cover). Uploaded to storage already; we only verify + save them.
-  const photoKeys = [...new Set(data.getAll("photoKeys").map(String))];
+/** The listing if the current user owns it (and it isn't deleted). */
+async function findOwnListing(userId: string, id: string) {
+  if (typeof id !== "string") return null;
+  return prisma.listing.findFirst({
+    where: { id, sellerId: userId, deletedAt: null },
+    select: { id: true, status: true, updatedAt: true, photos: { select: { key: true } } },
+  });
+}
 
-  const title = text(data, "title");
-  const category = text(data, "category");
-  const free = data.get("free") === "on";
-  const priceDigits = text(data, "price").replace(/[^\d]/g, "");
-  const price = free ? 0 : Number(priceDigits);
-  const negotiable = !free && data.get("negotiable") === "on";
-  const condition = text(data, "condition");
-  const categorySlug = isCategorySlug(category) ? category : undefined;
-  const conditionLevel = Object.hasOwn(CONDITIONS, condition) ? (condition as ConditionLevel) : undefined;
-  const description = text(data, "description");
-  const city = text(data, "city");
-  const district = text(data, "district") || null;
-  const meetSpot = text(data, "meetSpot") || null;
+/** Thrown inside the edit transaction when the listing changed after the form was opened. */
+class StaleEditError extends Error {}
+const STALE = "This listing was changed somewhere else (another tab or device). Reload the page and try again.";
 
-  const errors: CreateListingState["errors"] = {};
-  if (!title) errors.title = "Add a title.";
-  else if (title.length > LISTING_LIMITS.titleMax) errors.title = `Keep it under ${LISTING_LIMITS.titleMax} characters.`;
-  if (!categorySlug) errors.category = "Choose a category.";
-  if (!free) {
-    if (!priceDigits || price < 1) errors.price = "Enter a price, or give it away for free.";
-    else if (price > LISTING_LIMITS.priceMax) errors.price = "That price looks too high.";
-  }
-  if (!conditionLevel) errors.condition = "Choose the condition.";
-  if (!description) errors.description = "Describe the item for buyers.";
-  else if (description.length > LISTING_LIMITS.descriptionMax) errors.description = `Keep it under ${LISTING_LIMITS.descriptionMax} characters.`;
-  if (!getCity(city)) errors.city = "Choose a city or province.";
-  else if (!isValidArea(city, district)) errors.district = "Choose a district.";
-  if (meetSpot && meetSpot.length > LISTING_LIMITS.meetSpotMax) errors.meetSpot = `Keep it under ${LISTING_LIMITS.meetSpotMax} characters.`;
-
-  if (Object.keys(errors).length > 0 || !categorySlug || !conditionLevel) return { errors, values };
+/** Sell form (Figma M4 / D4). */
+export async function createListing(_prev: ListingFormState, data: FormData): Promise<ListingFormState> {
+  const parsed = parseListingForm(data);
+  if (!parsed.ok) return { errors: parsed.errors, values: parsed.values };
+  const { input, values } = parsed;
 
   const session = await getSession();
   if (!session) redirect("/login?next=/listings/new");
-  if (session.user.status === "suspended") {
-    return { message: "Your account is suspended, so you can't post listings.", values };
-  }
-  if (photoKeys.length > LISTING_LIMITS.photosMax) {
-    return { errors: { photos: `Up to ${LISTING_LIMITS.photosMax} photos.` }, values };
-  }
-  const userId = session.user.id;
-  // Every photo needs BOTH files in storage: the full image and its thumbnail (cards show the thumbnail).
-  const photosOk =
-    photoKeys.every((k) => ownsPhotoKey(userId, k)) &&
-    (await Promise.all(photoKeys.flatMap((k) => [objectExists(k), objectExists(thumbKeyFor(k))]))).every(Boolean);
-  if (!photosOk) return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
+  if (session.user.status === "suspended") return { message: SUSPENDED, values };
 
+  const userId = session.user.id;
+  if (!input.photoKeys.every((k) => ownsPhotoKey(userId, k)) || !(await photosUploaded(input.photoKeys))) {
+    return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
+  }
   // TODO(kakao): selling requires a linked Kakao account — enforce once Kakao login exists.
 
+  const { photoKeys, ...fields } = input;
   const listing = await prisma.listing.create({
-    data: {
-      sellerId: session.user.id,
-      title,
-      description,
-      price,
-      negotiable,
-      condition: conditionLevel,
-      category: categorySlug,
-      city,
-      district,
-      meetSpot,
-      photos: { create: photoKeys.map((key, position) => ({ key, position })) },
-    },
+    data: { ...fields, sellerId: userId, photos: { create: photoKeys.map((key, position) => ({ key, position })) } },
     select: { id: true },
   });
 
   redirect(`/listings/${listing.id}`);
+}
+
+/** Edit form (Figma M28 / D25). Bound to the listing id: updateListing.bind(null, id). */
+export async function updateListing(listingId: string, _prev: ListingFormState, data: FormData): Promise<ListingFormState> {
+  const parsed = parseListingForm(data);
+  if (!parsed.ok) return { errors: parsed.errors, values: parsed.values };
+  const { input, values } = parsed;
+
+  const session = await getSession();
+  if (!session) redirect(`/login?next=/listings/${encodeURIComponent(listingId)}/edit`);
+  if (session.user.status === "suspended") return { message: SUSPENDED, values };
+
+  const listing = await findOwnListing(session.user.id, listingId);
+  if (!listing) return { message: "This listing doesn't exist or isn't yours.", values };
+
+  // Revision = updatedAt when the form was opened. Two saves of the same listing (two tabs) must not
+  // both win: the older one could re-attach a photo the newer one already deleted from storage.
+  const revision = new Date(String(data.get("revision") ?? ""));
+  if (Number.isNaN(revision.getTime()) || revision.getTime() !== listing.updatedAt.getTime()) return { message: STALE, values };
+
+  // Photos: keep ones already on this listing; new ones must be the user's own, fully uploaded.
+  const current = new Set(listing.photos.map((p) => p.key));
+  const added = input.photoKeys.filter((k) => !current.has(k));
+  if (!added.every((k) => ownsPhotoKey(session.user.id, k)) || !(await photosUploaded(added))) {
+    return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
+  }
+
+  const { photoKeys, ...fields } = input;
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Compare-and-set: only update if nobody saved since we read `listing` (updatedAt unchanged).
+      const { count } = await tx.listing.updateMany({
+        where: { id: listingId, sellerId: session.user.id, deletedAt: null, updatedAt: listing.updatedAt },
+        data: fields,
+      });
+      if (count === 0) throw new StaleEditError();
+      await tx.listingPhoto.deleteMany({ where: { listingId } });
+      await tx.listingPhoto.createMany({ data: photoKeys.map((key, position) => ({ listingId, key, position })) });
+    });
+  } catch (e) {
+    if (e instanceof StaleEditError) return { message: STALE, values };
+    throw e;
+  }
+
+  // Only reached by the save that won, so `current` is exactly what it replaced.
+  // Files of photos removed in this edit aren't used anywhere anymore (keys are unique per upload).
+  const removed = [...current].filter((k) => !photoKeys.includes(k) && ownsPhotoKey(session.user.id, k));
+  await deleteObjects(removed.flatMap((k) => [k, thumbKeyFor(k)])).catch(() => {});
+
+  redirect(`/listings/${listingId}`);
+}
+
+export type ManageResult = { ok: true } | { ok: false; error: string };
+
+const STATUSES: ListingStatus[] = ["active", "reserved", "sold"];
+
+/** "Mark as reserved / sold / active" (Figma M25 sheet, D22 row buttons). */
+export async function setListingStatus(listingId: string, status: ListingStatus): Promise<ManageResult> {
+  if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please log in again." };
+  if (session.user.status === "suspended") return { ok: false, error: SUSPENDED };
+
+  const listing = await findOwnListing(session.user.id, listingId);
+  if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
+  // TODO(chat): "Mark as sold" should ask "Who bought it?" (M26 / D23) once chats exist.
+
+  await prisma.listing.update({ where: { id: listingId }, data: { status } });
+  refresh();
+  return { ok: true };
+}
+
+/** "Delete listing": soft delete (never hard delete). Photos stay in storage. */
+export async function deleteListing(listingId: string): Promise<ManageResult> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please log in again." };
+
+  const listing = await findOwnListing(session.user.id, listingId);
+  if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
+
+  await prisma.listing.update({ where: { id: listingId }, data: { deletedAt: new Date() } });
+  refresh();
+  return { ok: true };
 }

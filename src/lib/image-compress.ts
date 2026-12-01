@@ -37,3 +37,14 @@ export async function compressPhoto(file: File, maxPx: number, thumbMaxPx: numbe
     bitmap.close();
   }
 }
+
+/** One small square-ish image for avatars (no thumbnail). */
+export async function compressAvatar(file: File, maxPx: number) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  try {
+    const out = await encode(bitmap, maxPx);
+    return { blob: out.blob, type: out.type };
+  } finally {
+    bitmap.close();
+  }
+}

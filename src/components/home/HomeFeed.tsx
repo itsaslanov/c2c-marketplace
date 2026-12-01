@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { HOME_COPY } from "@/constants/copy";
 import { getFeedPage } from "@/lib/listings/feed";
+import { getSession } from "@/lib/session";
 import { feedQuery, parseFeedFilters } from "@/lib/listings/filters";
 import { CategoryChips } from "./CategoryChips";
 import { FeedList } from "./FeedList";
@@ -17,7 +18,8 @@ export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<
   // Per-request render: cards show "2h ago" (current time) and fresh database rows.
   // Cache Components needs connection() before new Date(); we're inside <Suspense>.
   await connection();
-  const { items, nextCursor } = await getFeedPage(filters);
+  const session = await getSession();
+  const { items, nextCursor } = await getFeedPage(filters, null, new Date(), session?.user.id);
   const query = feedQuery(filters);
 
   return (
