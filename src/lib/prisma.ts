@@ -18,7 +18,9 @@ function getPrisma() {
   const cached = globalForPrisma.prisma;
   if (cached && globalForPrisma.prismaClass === PrismaClient) return cached;
 
-  void cached?.$disconnect(); // stale client from before the last `prisma generate`
+  // Don't $disconnect() the old client: modules that grabbed it at startup (e.g. Better Auth in
+  // src/lib/auth.ts) still use it, and disconnecting broke their transactions mid-login
+  // ("Transaction not found"). It just goes away with the next dev server restart.
   const client = createPrismaClient();
   if (process.env.NODE_ENV !== "production") {
     globalForPrisma.prisma = client;

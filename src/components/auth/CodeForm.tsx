@@ -48,12 +48,14 @@ export function CodeForm() {
     setVerifying(true);
     setError(undefined);
     setNotice(undefined);
-    const { data, error } = await authClient.signIn.emailOtp({ email, otp });
-    if (error) {
+    // A thrown request (server crash, network) must not leave the screen stuck on "Verifying…".
+    const result = await authClient.signIn.emailOtp({ email, otp }).catch(() => null);
+    if (!result || result.error) {
       setVerifying(false);
       setCode("");
-      return setError(authErrorMessage(error));
+      return setError(result?.error ? authErrorMessage(result.error) : T.errors.generic);
     }
+    const { data } = result;
     sessionStorage.removeItem(LOGIN_EMAIL_STORAGE_KEY);
     const next = safeReturnTo(new URLSearchParams(search()).get("next"));
     // New account (no display name yet) → Finish profile (M16) first, then on to `next`.
@@ -66,8 +68,9 @@ export function CodeForm() {
     setError(undefined);
     setNotice(undefined);
     setCode("");
-    const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
-    if (error) return setError(authErrorMessage(error, T.errors.sendFailed));
+    setVerifying(false); // a new code replaces the old one; any pending verify is moot
+    const result = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" }).catch(() => null);
+    if (!result || result.error) return setError(result?.error ? authErrorMessage(result.error, T.errors.sendFailed) : T.errors.sendFailed);
     setNotice(T.resent);
     setCooldown(EMAIL_CODE.resendCooldownSeconds);
   }

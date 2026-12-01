@@ -225,6 +225,8 @@ src/
 
 ## Limits
 - Email code: expires in 10 minutes, max 5 attempts, max 3 codes per email per 10 minutes.
+  Today the send limit counts per IP (Better Auth rate limiter); `npm run dev` allows 20 per 10 minutes for testing.
+  Stuck locally? Clear the counters: `delete from "RateLimit"` (only resets limits).
 - Posting / messaging rate limits: `TODO: decide` (e.g. max 10 listings per day per user).
 
 ## Code conventions
