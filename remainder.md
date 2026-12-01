@@ -14,11 +14,11 @@
 - ❤️ **Saved items**: heart on cards and listing pages, Saved page with Available / Sold
 - 🔍 **Search**: words + filters sheet, area picker (city → district) on home and search
 - 🧑 **Seller profile**: name, photo, area, sales, their listings (`/users/[id]`)
+- 🗑️ **Delete account**: type DELETE, 30-day grace period, restore by logging in, then full wipe
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🚧 Next up
 
-- 🗑️ Delete account (needed before launch, PIPA)
 
 ## 🔮 Later
 
@@ -27,4 +27,4 @@
 - 🗺️ Naver Maps for meet-up spots
 - ⭐ Reviews and seller ratings
 - 🚩 Reports, blocking and admin pages
-- 🚀 Hosting and deploy (Vercel, Seoul region)
+- 🚀 Hosting and deploy (Vercel, Seoul region) + daily purge schedule for deleted accounts

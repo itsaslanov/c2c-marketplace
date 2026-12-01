@@ -70,3 +70,31 @@ export const SELLER_PROFILE_COPY = {
   noReviews: "No reviews yet. Reviews appear after a completed sale.",
   editProfile: "Edit profile",
 } as const;
+
+// Delete account (settings → "Delete account"), 30-day grace period.
+export const ACCOUNT_DELETION = {
+  graceDays: 30,
+  confirmWord: "DELETE",
+} as const;
+
+export const DELETE_COPY = {
+  button: "Delete account",
+  title: "Delete your account?",
+  explain: (days: number) =>
+    `You'll be logged out everywhere and your listings will be hidden. After ${days} days your name, email, photos and listings are permanently deleted. Log in again before then to restore everything.`,
+  typeToConfirm: (word: string) => `Type ${word} to confirm`,
+  confirm: "Delete my account",
+  deleting: "Deleting…",
+  cancel: "Cancel",
+  wrongWord: (word: string) => `Type ${word} exactly to confirm.`,
+  // /account/deleted
+  doneTitle: "Your account is scheduled for deletion",
+  doneText: (days: number) => `It will be permanently deleted in ${days} days. Changed your mind? Log in again before then to restore it.`,
+  home: "Go to home",
+  // /account/restore
+  restoreTitle: "Restore your account?",
+  restoreText: (date: string) => `Your account is scheduled for deletion on ${date}. Restore it to keep your profile and listings.`,
+  restore: "Restore my account",
+  restoring: "Restoring…",
+  logOut: "Log out",
+} as const;

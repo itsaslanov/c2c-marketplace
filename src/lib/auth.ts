@@ -14,6 +14,7 @@ export const auth = betterAuth({
     additionalFields: {
       role: { type: "string", input: false },
       status: { type: "string", input: false },
+      deletionRequestedAt: { type: "date", required: false, input: false },
     },
   },
 
@@ -21,10 +22,11 @@ export const auth = betterAuth({
     enabled: true, // Better Auth turns it off in dev by default; we want to test it.
     storage: "database",
     customRules: {
-      // Max 3 codes per 10 minutes (per IP).
+      // Max 3 codes per 10 minutes (per IP) in production. `npm run dev` allows more, because testing
+      // several accounts from one computer shares the same IP (and DEV_LOGIN_CODES sends no real emails).
       "/email-otp/send-verification-otp": {
         window: EMAIL_CODE.sendWindowSeconds,
-        max: EMAIL_CODE.maxSendsPerWindow,
+        max: process.env.NODE_ENV === "development" ? EMAIL_CODE.devMaxSendsPerWindow : EMAIL_CODE.maxSendsPerWindow,
       },
     },
   },
