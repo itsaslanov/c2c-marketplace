@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Avatar } from "@/components/ui/Avatar";
 import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { HOME_COPY } from "@/constants/copy";
+import { NavAvatar } from "./NavAvatar";
 import { Wordmark } from "./Wordmark";
 
 // Figma D1 "top nav": 72 high, card bg, bottom border, gap 32.
@@ -35,9 +35,7 @@ export function TopNav() {
           <Link href="/listings/new" className={buttonStyles({ size: "m", className: "w-[120px]" })}>
             Sell an item
           </Link>
-          <Link href="/me" aria-label="My page" className="rounded-full">
-            <Avatar size={36} />
-          </Link>
+          <NavAvatar />
         </nav>
       </div>
     </header>
