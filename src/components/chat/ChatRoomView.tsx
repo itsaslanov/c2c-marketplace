@@ -1,0 +1,262 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- 48px listing thumbnail in the item strip */
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { CHAT_CONFIG, CHAT_COPY as T } from "@/constants/chat";
+import { usePolling } from "@/hooks/usePolling";
+import { cn } from "@/lib/cn";
+import { formatListingPrice } from "@/lib/format";
+import { makeOffer, pollRoomAction, respondToOffer, sendMessage } from "@/lib/chat/actions";
+import type { ChatMessage, RoomPoll } from "@/lib/chat/types";
+import { setListingStatus } from "@/lib/listings/actions";
+import { OfferCard } from "./OfferCard";
+import { OfferSheet } from "./OfferSheet";
+
+// Figma M3 / M8 (mobile, full screen) and D3 / D8 thread (desktop).
+// Header (back · avatar 36 · name Label/M + sub Body/S · more) · item strip (48 thumb, title Body/S, price Price/M,
+// Offer / Reserve button) · messages (padding 24/16, gap 8; out = action bubble, in = card + border, padding 10/14) ·
+// composer (padding 12/16/28/16: input pill 44 + send 44 action circle).
+//
+// Polling (CLAUDE.md, chat v1): only messages after the newest seq we have; paused when the tab is hidden;
+// backs off 3s → 6s → … → 30s while idle; sending resets it. Messages appear instantly (optimistic) and are
+// confirmed or marked "Not sent. Tap to retry." (same clientId, so a retry can't duplicate).
+
+export type RoomViewProps = {
+  roomId: string;
+  meId: string;
+  isSeller: boolean;
+  other: { name: string; avatarUrl: string | null; sub: string };
+  listing: { id: string; title: string; price: number; thumbUrl: string | null; negotiable: boolean; sellerName: string; available: boolean };
+  initial: RoomPoll;
+};
+
+type Pending = { clientId: string; body: string; status: "sending" | "failed"; createdAt: string };
+
+const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+function dayLabel(iso: string, now: Date) {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86_400_000);
+  const name = diff === 0 ? T.today : diff === 1 ? T.yesterday : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${name} ${timeFmt.format(d)}`;
+}
+
+/** Merge messages by seq (polls overlap on purpose) and keep them sorted. */
+function merge(current: ChatMessage[], incoming: ChatMessage[]) {
+  if (incoming.length === 0) return current;
+  const bySeq = new Map(current.map((m) => [m.seq, m]));
+  for (const m of incoming) bySeq.set(m.seq, m); // newer copy wins (e.g. offer status changed)
+  return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+}
+
+export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }: RoomViewProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [otherRead, setOtherRead] = useState(initial.otherLastReadSeq);
+  const [listingStatus, setListingStatusState] = useState(initial.listingStatus);
+  const [text, setText] = useState("");
+  const [offerOpen, setOfferOpen] = useState<"offer" | "counter" | null>(null);
+  const [actionError, setActionError] = useState<string>();
+  const [busy, startTransition] = useTransition();
+  const [now, setNow] = useState(() => Date.now());
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const lastSeq = messages.at(-1)?.seq ?? 0;
+  const lastSeqRef = useRef(lastSeq);
+  useEffect(() => {
+    lastSeqRef.current = lastSeq;
+  }, [lastSeq]);
+
+  // Poll for new messages (+ read receipts, listing status).
+  const pollNow = usePolling(
+    async () => {
+      const res = await pollRoomAction(roomId, lastSeqRef.current);
+      if (!res.ok) return false;
+      const gotNew = res.messages.some((m) => m.seq > lastSeqRef.current);
+      setMessages((cur) => merge(cur, res.messages));
+      setOtherRead(res.otherLastReadSeq);
+      setListingStatusState(res.listingStatus);
+      setNow(Date.now());
+      return gotNew;
+    },
+    { baseMs: CHAT_CONFIG.roomPollMs, maxMs: CHAT_CONFIG.maxPollMs },
+  );
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, pending.length]);
+
+  async function deliver(p: Pending) {
+    setPending((list) => list.map((x) => (x.clientId === p.clientId ? { ...x, status: "sending" } : x)));
+    const res = await sendMessage(roomId, p.clientId, p.body).catch(() => null);
+    if (res?.ok) {
+      setMessages((cur) => merge(cur, [res.message]));
+      setPending((list) => list.filter((x) => x.clientId !== p.clientId));
+      pollNow(); // reset back-off: a reply often follows
+    } else {
+      setPending((list) => list.map((x) => (x.clientId === p.clientId ? { ...x, status: "failed" } : x)));
+    }
+  }
+
+  function onSend(e: React.FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    const p: Pending = { clientId: crypto.randomUUID(), body, status: "sending", createdAt: new Date().toISOString() };
+    setPending((list) => [...list, p]);
+    setText("");
+    void deliver(p);
+  }
+
+  const respond = (seq: number, decision: "accepted" | "declined") =>
+    startTransition(async () => {
+      setActionError(undefined);
+      const res = await respondToOffer(roomId, seq, decision).catch(() => null);
+      if (res?.ok) setMessages((cur) => merge(cur, [res.message]));
+      else setActionError(res?.error ?? T.errors.generic);
+    });
+
+  const reserve = () =>
+    startTransition(async () => {
+      setActionError(undefined);
+      const res = await setListingStatus(listing.id, "reserved").catch(() => null);
+      if (res?.ok) setListingStatusState("reserved");
+      else setActionError(res && !res.ok ? res.error : T.errors.generic);
+    });
+
+  async function submitOffer(amount: number, note: string) {
+    const res = await makeOffer({ roomId, amount, note, clientId: crypto.randomUUID() });
+    if (!res.ok) return res.error;
+    setMessages((cur) => merge(cur, [res.message]));
+    setOfferOpen(null);
+    pollNow();
+  }
+
+  // "Read" under my newest message the other person has seen.
+  const lastReadMine = useMemo(() => [...messages].reverse().find((m) => m.senderId === meId && m.seq <= otherRead)?.seq, [messages, meId, otherRead]);
+  const showDayAt = (i: number) => i === 0 || new Date(messages[i].createdAt).toDateString() !== new Date(messages[i - 1].createdAt).toDateString();
+
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col bg-bg lg:static lg:z-auto lg:h-full">
+      {/* Header (mobile; on desktop the conversation list sits on the left) */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-card pr-2 pl-1">
+        <Link href="/chat" className="flex size-11 items-center justify-center text-ink lg:hidden">
+          <Icon name="chevron-left" label={T.back} />
+        </Link>
+        <span className="lg:ml-3">
+          <Avatar size={36} src={other.avatarUrl} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="type-label-m truncate text-ink-strong">{other.name}</span>
+          <span className="type-body-s truncate text-muted">{other.sub}</span>
+        </div>
+      </header>
+
+      {/* Item strip */}
+      <div className="flex shrink-0 items-center gap-3 border-b border-line bg-card px-4 py-3">
+        <Link href={`/listings/${listing.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+          {listing.thumbUrl ? <img src={listing.thumbUrl} alt="" className="size-12 shrink-0 rounded-sm object-cover" /> : <span className="size-12 shrink-0 rounded-sm bg-surface" />}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="type-body-s truncate text-ink">{listing.title}</span>
+            <span className="type-price-m text-ink-strong">{formatListingPrice(listing.price)}</span>
+          </div>
+        </Link>
+        {listing.available && isSeller && listingStatus === "active" && (
+          <Button variant="secondary" size="m" disabled={busy} onClick={reserve}>
+            {T.reserveButton}
+          </Button>
+        )}
+        {listing.available && isSeller && listingStatus === "reserved" && <span className="type-label-s text-brand">{T.reserved}</span>}
+        {listing.available && !isSeller && listing.negotiable && listingStatus !== "sold" && (
+          <Button variant="secondary" size="m" onClick={() => setOfferOpen("offer")}>
+            {T.offerButton}
+          </Button>
+        )}
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-col gap-2 px-4 py-6">
+          {messages.map((m, i) => {
+            const mine = m.senderId === meId;
+            return (
+              <div key={m.seq} className="flex flex-col gap-1">
+                {showDayAt(i) && <p className="type-meta py-2 text-center text-muted">{dayLabel(m.createdAt, new Date(now))}</p>}
+                {m.kind === "offer" ? (
+                  <OfferCard
+                    message={m}
+                    mine={mine}
+                    listingPrice={listing.price}
+                    now={now}
+                    busy={busy}
+                    onRespond={(d) => respond(m.seq, d)}
+                    onCounter={() => setOfferOpen("counter")}
+                  />
+                ) : (
+                  <div className={cn("type-body-m max-w-[80%] rounded-md px-3.5 py-2.5 whitespace-pre-wrap break-words", mine ? "self-end bg-action text-action-ink" : "self-start border border-line bg-card text-ink")}>
+                    {m.body}
+                  </div>
+                )}
+                {mine && m.seq === lastReadMine && <span className="type-meta self-end text-muted">{T.read}</span>}
+              </div>
+            );
+          })}
+
+          {/* Optimistic: shown at once, confirmed or "Not sent. Tap to retry." */}
+          {pending.map((p) => (
+            <div key={p.clientId} className="flex flex-col items-end gap-1">
+              <div className={cn("type-body-m max-w-[80%] rounded-md bg-action px-3.5 py-2.5 whitespace-pre-wrap break-words text-action-ink", p.status === "sending" && "opacity-60")}>
+                {p.body}
+              </div>
+              {p.status === "sending" ? (
+                <span className="type-meta text-muted">{T.sending}</span>
+              ) : (
+                <button type="button" onClick={() => void deliver(p)} className="type-meta text-danger underline-offset-2 hover:underline">
+                  {T.failed}
+                </button>
+              )}
+            </div>
+          ))}
+          <div ref={bottom} />
+        </div>
+      </div>
+
+      {actionError && <p className="type-body-s shrink-0 bg-danger-soft px-4 py-2 text-danger">{actionError}</p>}
+
+      {/* Composer */}
+      {listing.available ? (
+        <form onSubmit={onSend} className="flex shrink-0 items-center gap-2 border-t border-line bg-card px-4 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] lg:pb-3">
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={CHAT_CONFIG.messageMax}
+            placeholder={T.writeMessage}
+            aria-label={T.writeMessage}
+            className="type-body-m h-11 min-w-0 flex-1 rounded-pill border border-line bg-bg pr-3 pl-4 text-ink-strong outline-none placeholder:text-muted focus:border-ink-strong"
+          />
+          <button type="submit" disabled={!text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-action text-action-ink disabled:opacity-50">
+            <Icon name="send" size={20} label={T.send} />
+          </button>
+        </form>
+      ) : (
+        <p className="type-body-s shrink-0 border-t border-line bg-card px-4 py-4 text-center text-muted">{T.listingGone}</p>
+      )}
+
+      <OfferSheet
+        key={offerOpen ?? "closed"}
+        open={offerOpen !== null}
+        onClose={() => setOfferOpen(null)}
+        listing={{ title: listing.title, price: listing.price, thumbUrl: listing.thumbUrl, sellerName: listing.sellerName }}
+        recipientName={other.name}
+        counter={offerOpen === "counter"}
+        onSubmit={submitOffer}
+      />
+    </div>
+  );
+}

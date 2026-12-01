@@ -43,10 +43,13 @@ model User {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
-  sessions  Session[]
-  accounts  Account[]
-  listings  Listing[]
-  favorites Favorite[]
+  sessions     Session[]
+  accounts     Account[]
+  listings     Listing[]
+  favorites    Favorite[]
+  buyingChats  ChatRoom[] @relation("ChatBuyer")
+  sellingChats ChatRoom[] @relation("ChatSeller")
+  messages     Message[]
 }
 
 // ---------- Listings ----------
@@ -100,6 +103,7 @@ model Listing {
 
   photos    ListingPhoto[]
   favorites Favorite[]
+  chats     ChatRoom[]
 
   @@index([sellerId])
   // Home feed: newest first, cursor on (createdAt, id). Only rows the feed can show.
@@ -195,4 +199,61 @@ model Favorite {
 
   @@id([userId, listingId])
   @@index([listingId])
+}
+
+// ---------- Chat (polling for v1; see CLAUDE.md) ----------
+
+/// One conversation per listing + buyer. sellerId is copied from the listing so "my chats" is one index lookup.
+model ChatRoom {
+  id                String    @id @default(cuid())
+  listingId         String
+  listing           Listing   @relation(fields: [listingId], references: [id])
+  buyerId           String
+  buyer             User      @relation("ChatBuyer", fields: [buyerId], references: [id])
+  sellerId          String
+  seller            User      @relation("ChatSeller", fields: [sellerId], references: [id])
+  /// Set by the first message; rooms without messages don't show in the chat list.
+  lastMessageAt     DateTime?
+  /// Highest Message.seq each side has seen (unread counts + "Read" receipts).
+  buyerLastReadSeq  BigInt    @default(0)
+  sellerLastReadSeq BigInt    @default(0)
+  createdAt         DateTime  @default(now())
+
+  messages Message[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt(sort: Desc)])
+  @@index([sellerId, lastMessageAt(sort: Desc)])
+}
+
+enum MessageKind {
+  text
+  offer
+}
+
+enum OfferStatus {
+  pending
+  accepted
+  declined
+}
+
+/// seq always increases, so polling asks for "messages after seq N".
+model Message {
+  seq         BigInt       @id @default(autoincrement())
+  roomId      String
+  room        ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      User         @relation(fields: [senderId], references: [id])
+  kind        MessageKind  @default(text)
+  /// Text message, or the optional note on an offer.
+  body        String
+  /// Offers only: KRW amount + status.
+  offerAmount Int?
+  offerStatus OfferStatus?
+  /// Id made by the sender's browser for optimistic sending: a retried send can't create a duplicate.
+  clientId    String?
+  createdAt   DateTime     @default(now())
+
+  @@unique([senderId, clientId])
+  @@index([roomId, seq])
 }

@@ -1,13 +1,54 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ChatRoomView } from "@/components/chat/ChatRoomView";
+import { CHAT_COPY as T } from "@/constants/chat";
+import { getRoomForUser, pollRoom } from "@/lib/chat/queries";
+import { requireUser } from "@/lib/session";
+import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
 
-export default function Page() {
+export const metadata = { title: "Chat" };
+
+// Chat room: Figma M3 / M8 (mobile, full screen) + D3 / D8 thread pane (desktop).
+export default function ChatRoomPage({ params }: PageProps<"/chat/[roomId]">) {
   return (
-    <ScreenPlaceholder
-      title={"Chat room"}
-      route={"/chat/[roomId]"}
-      mobile={"Chat room, M27 Deal done"}
-      desktop={"D8 / D9, D24 Deal done"}
-      notes={"Deal done banner: \"Deal done · Sold to …\" + Leave a review."}
+    <Suspense fallback={null}>
+      <Room params={params} />
+    </Suspense>
+  );
+}
+
+async function Room({ params }: { params: Promise<{ roomId: string }> }) {
+  const { roomId } = await params;
+  const user = await requireUser(`/chat/${roomId}`);
+  const room = await getRoomForUser(roomId, user.id);
+  if (!room) notFound();
+
+  const isSeller = room.sellerId === user.id;
+  const other = isSeller ? room.buyer : room.seller;
+  const initial = await pollRoom(room, user.id, 0); // latest page, marks it read
+  const photo = room.listing.photos[0]?.key;
+
+  return (
+    <ChatRoomView
+      key={room.id}
+      roomId={room.id}
+      meId={user.id}
+      isSeller={isSeller}
+      other={{
+        name: other.name || T.deletedUser,
+        avatarUrl: avatarUrl(other.image),
+        sub: isSeller ? `${T.buyer} · ${T.memberSince(other.createdAt.getFullYear())}` : T.seller,
+      }}
+      listing={{
+        id: room.listing.id,
+        title: room.listing.title,
+        price: room.listing.price,
+        thumbUrl: photo ? publicUrl(thumbKeyFor(photo)) : null,
+        negotiable: room.listing.negotiable,
+        sellerName: room.seller.name || T.deletedUser,
+        available: !room.listing.deletedAt && !other.deletedAt,
+      }}
+      initial={initial}
     />
   );
 }
