@@ -110,6 +110,7 @@ export async function getFeedPage(
       deletedAt: null,
       status: { not: "sold" }, // matches the partial feed indexes
       ...searchWhere(filters.q),
+      ...(filters.seller && { sellerId: filters.seller }),
       ...(filters.city && { city: filters.city }),
       ...(filters.district && { district: filters.district }),
       ...(filters.category && { category: filters.category }),

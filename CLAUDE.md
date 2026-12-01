@@ -48,7 +48,8 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
   M19 edit name sheet), /me → /me/listings. New users (empty name) are sent to onboarding by `requireUser`.
 - Done: saved items: `Favorite` table, heart on cards + listing page (SaveButton, optimistic), /me/saved (M30/D28/M36).
 - Done: search /search (M31/M32/M34, D26/D27) with ILIKE + pg_trgm, area picker (M37) on home + search.
-- Next: seller profile /users/[id]. Later: Delete account (PIPA).
+- Done: seller profile /users/[id] (M13/D12): public info, live listings via the feed `seller` filter, Reviews tab (empty).
+- Next: Delete account (PIPA). Then: reviews, chat, reports (see remainder.md).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
