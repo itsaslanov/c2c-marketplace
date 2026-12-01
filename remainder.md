@@ -15,6 +15,7 @@
 - 🔍 **Search**: words + filters sheet, area picker (city → district) on home and search
 - 🧑 **Seller profile**: name, photo, area, sales, their listings (`/users/[id]`)
 - 🗑️ **Delete account**: type DELETE, 30-day grace period, restore by logging in, then full wipe
+- 💬 **Chat + Make offer**: polling chat, offer cards (accept / decline / counter), Reserve from chat
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🚧 Next up
@@ -22,7 +23,8 @@
 
 ## 🔮 Later
 
-- 💬 Chat and Make offer (decide: Supabase Realtime / polling / Pusher)
+- 🤝 Deal done + "Who bought it?" (M26/M27)
+- ✏️ Edit / delete chat messages (M9/M10), chat details pane on desktop
 - 🟡 Kakao + Google login, "Link Kakao to sell" badge
 - 🗺️ Naver Maps for meet-up spots
 - ⭐ Reviews and seller ratings
