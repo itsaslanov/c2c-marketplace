@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 // The connection URL lives in prisma.config.ts (Prisma 7), not here.
@@ -33,6 +34,80 @@ model User {
 
   sessions Session[]
   accounts Account[]
+  listings Listing[]
+}
+
+// ---------- Listings ----------
+
+enum ListingStatus {
+  active
+  reserved
+  sold
+}
+
+// Labels + descriptions live in src/constants/condition.ts.
+enum Condition {
+  new
+  good
+  fair
+  for_parts
+}
+
+// Labels live in src/constants/categories.ts.
+enum Category {
+  furniture
+  electronics
+  kitchen
+  clothing
+  bikes
+  books
+}
+
+model Listing {
+  id          String        @id @default(cuid())
+  sellerId    String
+  seller      User          @relation(fields: [sellerId], references: [id])
+  title       String
+  description String
+  /// KRW, whole won. 0 = "Free". (CHECK price >= 0 in the migration SQL)
+  price       Int
+  /// "Accept price offers" (Figma M4): buyers see "Make offer".
+  negotiable  Boolean       @default(false)
+  condition   Condition
+  category    Category
+  status      ListingStatus @default(active)
+  /// City slug + district name from src/constants/areas.ts. Never an exact address.
+  city        String
+  district    String?
+  /// Free-text meet-up spot, e.g. "Hapjeong Station". Map pin comes later (Naver Maps).
+  meetSpot    String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  /// Soft delete: never hard delete listings.
+  deletedAt   DateTime?
+
+  photos ListingPhoto[]
+
+  @@index([sellerId])
+  // Home feed: newest first, cursor on (createdAt, id). Only rows the feed can show.
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "Listing_feed_idx", where: raw("\"deletedAt\" IS NULL AND \"status\" <> 'sold'"))
+  // Home feed filtered by category.
+  @@index([category, createdAt(sort: Desc), id(sort: Desc)], map: "Listing_feed_category_idx", where: raw("\"deletedAt\" IS NULL AND \"status\" <> 'sold'"))
+}
+
+model ListingPhoto {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// Storage object key of the full-size photo, e.g. "listings/<userId>/<uuid>.webp".
+  /// The thumbnail sits next to it ("…_thumb.webp"). URLs are built from the key (src/lib/storage.ts).
+  key       String
+  /// 0 = cover, max 4 (5 photos).
+  position  Int
+  createdAt DateTime @default(now())
+
+  // Also serves as the listingId index.
+  @@unique([listingId, position])
 }
 
 // ---------- Better Auth tables (field names must match Better Auth) ----------
