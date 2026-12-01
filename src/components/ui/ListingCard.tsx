@@ -17,6 +17,8 @@ type ListingCardProps = {
   meta: string;
   likes: number;
   photoUrl?: string | null;
+  /** Cards visible without scrolling (first row): load the photo right away instead of lazily. */
+  eager?: boolean;
   status?: "available" | "reserved";
   className?: string;
 };
@@ -30,6 +32,7 @@ export function ListingCard({
   likes,
   photoUrl,
   status = "available",
+  eager = false,
   className,
 }: ListingCardProps) {
   const reserved = status === "reserved";
@@ -43,6 +46,7 @@ export function ListingCard({
             alt=""
             fill
             sizes="(min-width: 1440px) 210px, 50vw"
+            loading={eager ? "eager" : "lazy"}
             className="object-cover transition group-hover:scale-[1.02]"
           />
         ) : (

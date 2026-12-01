@@ -5,4 +5,46 @@ export const EMAIL_CODE = {
   maxAttempts: 5,
   maxSendsPerWindow: 3,
   sendWindowSeconds: 10 * 60,
+  /** "Resend code in 0:24" countdown on the code screen (M15 / D14). */
+  resendCooldownSeconds: 30,
+} as const;
+
+/** sessionStorage key that carries the email from /login to /login/code (kept out of the URL for privacy). */
+export const LOGIN_EMAIL_STORAGE_KEY = "login-email";
+
+export const AUTH_COPY = {
+  welcome: (name: string) => `Welcome to ${name}`,
+  // Figma text is cut off after "across Kor…"; ending assumed.
+  intro: "Buy and sell secondhand with people across Korea.",
+  kakao: "Continue with Kakao",
+  google: "Continue with Google",
+  socialSoon: "Kakao and Google sign-in are coming soon.",
+  or: "or",
+  email: "Email",
+  emailPlaceholder: "you@example.com",
+  emailInvalid: "Enter a valid email address",
+  continueEmail: "Continue with email",
+  sending: "Sending…",
+  // Figma text is cut off after "Terms of Servi…"; ending assumed.
+  terms: "By continuing, you agree to our Terms of Service and Privacy Policy.",
+  checkEmail: "Check your email",
+  sentTo: (email: string) => `We sent a ${EMAIL_CODE.length}-digit code to ${email}`,
+  resendIn: (s: number) => `Resend code in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`,
+  resend: "Resend code",
+  resent: "New code sent",
+  changeEmail: "Change email",
+  verify: "Verify",
+  verifying: "Verifying…",
+  back: "Back",
+  signedInAs: (email: string) => `Signed in as ${email}`,
+  continue: "Continue",
+  signOut: "Sign out",
+  errors: {
+    INVALID_OTP: "That code isn't right. Check the email and try again.",
+    OTP_EXPIRED: "This code has expired. Send a new one.",
+    TOO_MANY_ATTEMPTS: "Too many wrong tries. Send a new code.",
+    rateLimited: "Too many codes requested. Try again in a few minutes.",
+    sendFailed: "We couldn't send the code. Try again.",
+    generic: "Something went wrong. Try again.",
+  },
 } as const;

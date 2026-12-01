@@ -35,13 +35,14 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 ## Status
 - Done: scaffold moved to `src/` (Next 16.4, React 19.3, Tailwind v4).
 - Done: Prisma 7 + Supabase connected (project currently in Tokyo, `ap-northeast-1`). Data API off.
-- Done: email-code login (Better Auth `emailOTP` + Resend) working. Test page at `/login`.
+- Done: email-code login (Better Auth `emailOTP` + Resend), screens M14/D13 `/login` + M15/D14 `/login/code`.
+  Kakao/Google buttons shown but disabled until those providers are added.
   Resend sends from `onboarding@resend.dev`, so codes only reach the Resend account email for now.
 - Done: design tokens + Funnel fonts, ui components (01 Foundations), home page M1/D1 (mock feed).
 - Done (branch feat/listings): Listing + ListingPhoto tables, sell form /listings/new (M4/D4, no photos),
   detail page /listings/[id] (M2/D2), home feed on Prisma with cursor paging, seed data, proxy + admin role check.
 - Done: photo upload (Supabase Storage via S3 API, browser WebP compression, presigned PUT).
-- Next: edit/delete/mark sold (/me/listings), login screens M14/M15.
+- Next: edit/delete/mark sold (/me/listings), onboarding M16 (name for new users), My page.
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -198,6 +199,8 @@ src/
 - Avatars: default user icon when no photo (not initials).
 - Home feed: cursor pagination (20 per page, cursor on `createdAt` + `id`, no `COUNT(*)`).
   Auto-load the first 3 pages, then a "Load more items" button so the footer stays reachable.
+  Listing grids (home feed, search results): the first `FEED_EAGER_CARDS` (4) cards pass `eager` to ListingCard
+  (`loading="eager"`, avoids the LCP warning); the rest stay lazy. Below-the-fold grids stay lazy.
 - Photos: compress in the browser to WebP (max ~1600px) plus a ~400px thumbnail, max 5 per listing.
   Keys: `listings/{userId}/{uuid}.webp` + `{uuid}_thumb.webp` (user-scoped so the server can check ownership;
   the listing doesn't exist yet at upload time). `images.remotePatterns` is built from `NEXT_PUBLIC_STORAGE_PUBLIC_URL`.
