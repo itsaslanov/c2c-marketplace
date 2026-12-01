@@ -1,15 +1,21 @@
 // Feed filters <-> URL, and the card shape. No database code here, so client
 // components (FilterSidebar, SortMenu, FeedList) can import it safely.
+import { getCity, isValidArea } from "@/constants/areas";
 import { isCategorySlug, type CategorySlug } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
-import { SORT_OPTIONS, type SortValue } from "@/constants/feed";
+import { SEARCH_LIMITS, SORT_OPTIONS, type SortValue } from "@/constants/feed";
 
 export type FeedFilters = {
+  /** Search words (search page). Every word must appear in the title or description. */
+  q?: string;
   category?: CategorySlug;
   conditions: ConditionLevel[];
   minPrice?: number;
   maxPrice?: number;
   sort: SortValue;
+  /** Area (Figma M37): city slug, optionally one of its districts. Unset = "All of Korea". */
+  city?: string;
+  district?: string;
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -28,8 +34,14 @@ export function parseFeedFilters(params: SearchParams): FeedFilters {
   const category = first(params.category);
   const sort = first(params.sort);
   const conditions = [params.condition ?? []].flat().filter((c): c is ConditionLevel => Object.hasOwn(CONDITIONS, c));
+  const q = first(params.q)?.trim().replace(/\s+/g, " ").slice(0, SEARCH_LIMITS.queryMax) || undefined;
+  const city = getCity(first(params.city))?.slug;
+  const district = first(params.district);
 
   return {
+    q,
+    city,
+    district: city && district && isValidArea(city, district) ? district : undefined,
     category: isCategorySlug(category) ? category : undefined,
     conditions,
     minPrice: toPrice(first(params.min)),
@@ -41,6 +53,9 @@ export function parseFeedFilters(params: SearchParams): FeedFilters {
 /** Filters → query string, the reverse of parseFeedFilters. */
 export function feedQuery(filters: FeedFilters) {
   const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.city) params.set("city", filters.city);
+  if (filters.city && filters.district) params.set("district", filters.district);
   if (filters.category) params.set("category", filters.category);
   for (const c of filters.conditions) params.append("condition", c);
   if (filters.minPrice !== undefined) params.set("min", String(filters.minPrice));

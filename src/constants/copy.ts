@@ -26,3 +26,23 @@ export const FILTER_COPY = {
   priceMax: "Max ₩",
   condition: "Condition",
 } as const;
+
+export const SEARCH_COPY = {
+  title: "Search",
+  placeholder: "Search bikes, desks, phones…",
+  clear: "Clear search",
+  filters: "Filters",
+  sortBy: "Sort by",
+  area: "Area",
+  reset: "Reset",
+  showResults: "Show results",
+  resultsFor: (q: string) => `Results for “${q}”`,
+  allListings: "All listings",
+  newest: "Newest listings",
+  noResultsFor: (q: string) => `No results for “${q}”`,
+  nothingMatches: "Nothing matches your search",
+  // Figma text is cut off after "or remove…"; ending assumed.
+  tryAgain: "Try fewer words, check the spelling, or remove a filter.",
+  clearFilters: "Clear filters",
+  goodOrBetter: "Good or better",
+} as const;

@@ -7,7 +7,7 @@ import { feedHref, type FeedFilters } from "@/lib/listings/filters";
 
 // Figma D1 "sort": "Newest first" Label/S ink + chevron-down, gap 6.
 // A native <select> sits invisibly on top, so keyboard and screen readers get a real dropdown.
-export function SortMenu({ filters }: { filters: FeedFilters }) {
+export function SortMenu({ filters, basePath = "/" }: { filters: FeedFilters; basePath?: string }) {
   const router = useRouter();
   const current = SORT_OPTIONS.find((o) => o.value === filters.sort) ?? SORT_OPTIONS[0];
 
@@ -18,7 +18,7 @@ export function SortMenu({ filters }: { filters: FeedFilters }) {
       <select
         aria-label="Sort by"
         value={filters.sort}
-        onChange={(e) => router.push(feedHref({ ...filters, sort: e.target.value as SortValue }), { scroll: false })}
+        onChange={(e) => router.push(feedHref({ ...filters, sort: e.target.value as SortValue }, basePath), { scroll: false })}
         className="absolute inset-0 cursor-pointer opacity-0"
       >
         {SORT_OPTIONS.map((o) => (

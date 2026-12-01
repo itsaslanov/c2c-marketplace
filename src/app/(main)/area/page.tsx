@@ -1,12 +1,6 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return (
-    <ScreenPlaceholder
-      title={"Area picker"}
-      route={"/area"}
-      mobile={"M37 Area picker"}
-      notes={"Sheet on mobile, modal on desktop."}
-    />
-  );
+// The area picker (Figma M37) is a sheet/modal opened from the home feed and search, not a page.
+export default function AreaPage() {
+  redirect("/");
 }

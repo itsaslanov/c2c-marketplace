@@ -12,11 +12,11 @@
 - ✏️ **My listings**: edit, delete, mark reserved / sold / active (`/me/listings`)
 - 👤 **Profile**: onboarding for new users, account settings (photo, name, area), My page
 - ❤️ **Saved items**: heart on cards and listing pages, Saved page with Available / Sold
+- 🔍 **Search**: words + filters sheet, area picker (city → district) on home and search
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🚧 Next up
 
-- 🔍 Search page and area picker
 - 🧑 Seller profile page (`/users/[id]`)
 - 🗑️ Delete account (needed before launch, PIPA)
 
