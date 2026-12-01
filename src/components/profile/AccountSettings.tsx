@@ -7,7 +7,8 @@ import { ResponsiveDialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { SettingsRow } from "@/components/ui/SettingsRow";
 import { getCity } from "@/constants/areas";
-import { PROFILE_COPY as T, PROFILE_LIMITS } from "@/constants/profile";
+import { ACCOUNT_DELETION, DELETE_COPY, PROFILE_COPY as T, PROFILE_LIMITS } from "@/constants/profile";
+import { requestAccountDeletion } from "@/lib/account/actions";
 import { authClient } from "@/lib/auth-client";
 import { updateArea, updateAvatar, updateDisplayName } from "@/lib/profile/actions";
 import { AreaSelects } from "./AreaSelects";
@@ -16,7 +17,8 @@ import { AvatarPicker } from "./AvatarPicker";
 // Figma M18 / D17 · Account settings. Body gap 28: photo block · Profile · Account · Preferences · footer actions.
 // Sections: H3 title, 8 space, SettingsRows (14/0 padding, bottom border).
 // Editing: M19 "Edit display name" sheet on mobile, a modal on desktop (D17 edits inline; modal for now).
-// TODO(kakao): "Verification · Linked with Kakao" row. TODO(notifications): Notifications switch. TODO: Delete account.
+// TODO(kakao): "Verification · Linked with Kakao" row. TODO(notifications): Notifications switch.
+// "Delete account" (Label/M danger) opens a dialog; the button only works after typing DELETE (30-day grace period).
 
 export type AccountSettingsData = {
   name: string;
@@ -43,7 +45,8 @@ const areaText = (city: string | null, district: string | null) => {
 
 export function AccountSettings({ data }: { data: AccountSettingsData }) {
   const router = useRouter();
-  const [dialog, setDialog] = useState<"name" | "area" | null>(null);
+  const [dialog, setDialog] = useState<"name" | "area" | "delete" | null>(null);
+  const [confirmText, setConfirmText] = useState("");
   const [name, setName] = useState(data.name);
   const [city, setCity] = useState(data.city ?? "");
   const [district, setDistrict] = useState(data.district ?? "");
@@ -52,7 +55,8 @@ export function AccountSettings({ data }: { data: AccountSettingsData }) {
   // Each open() starts a new editor session; a save only applies its result to the session it began in.
   const session = useRef(0);
 
-  const open = (which: "name" | "area") => {
+  const open = (which: "name" | "area" | "delete") => {
+    setConfirmText("");
     session.current += 1;
     setName(data.name);
     setCity(data.city ?? "");
@@ -119,7 +123,42 @@ export function AccountSettings({ data }: { data: AccountSettingsData }) {
         >
           {T.logOut}
         </button>
+        <button type="button" onClick={() => open("delete")} className="type-label-m self-start text-danger hover:underline">
+          {DELETE_COPY.button}
+        </button>
       </div>
+
+      <ResponsiveDialog open={dialog === "delete"} onClose={() => setDialog(null)} title={DELETE_COPY.title}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(async () => (await requestAccountDeletion(confirmText)) ?? { ok: true }); // redirects on success
+          }}
+          className="flex flex-col gap-4"
+        >
+          <p className="type-body-m text-muted">{DELETE_COPY.explain(ACCOUNT_DELETION.graceDays)}</p>
+          <label className="flex flex-col gap-2">
+            <span className="type-label-s text-ink-strong">{DELETE_COPY.typeToConfirm(ACCOUNT_DELETION.confirmWord)}</span>
+            <input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="type-body-m h-[52px] rounded-md border border-line bg-card px-4 text-ink-strong outline-none focus:border-ink-strong"
+            />
+          </label>
+          {error && <p className="type-body-s -mt-2 text-danger">{error.message}</p>}
+          <div className="flex gap-3">
+            <Button variant="secondary" fullWidth onClick={() => setDialog(null)} disabled={pending}>
+              {DELETE_COPY.cancel}
+            </Button>
+            <Button type="submit" variant="danger" fullWidth disabled={pending || confirmText !== ACCOUNT_DELETION.confirmWord}>
+              {pending ? DELETE_COPY.deleting : DELETE_COPY.confirm}
+            </Button>
+          </div>
+        </form>
+      </ResponsiveDialog>
 
       {/* M19: "Edit display name" — input with 14/30 counter, hint, Save */}
       <ResponsiveDialog open={dialog === "name"} onClose={() => setDialog(null)} title={T.editNameTitle}>
