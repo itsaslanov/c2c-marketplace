@@ -1,27 +1,24 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { buttonStyles } from "@/components/ui/Button";
-import { ListingCard } from "@/components/ui/ListingCard";
 import { HOME_COPY } from "@/constants/copy";
-import { formatTimeAgo } from "@/lib/format";
-import { getFeedPage, parseFeedFilters } from "@/lib/listings/feed";
+import { getFeedPage } from "@/lib/listings/feed";
+import { feedQuery, parseFeedFilters } from "@/lib/listings/filters";
 import { CategoryChips } from "./CategoryChips";
+import { FeedList } from "./FeedList";
+import { feedGridClass } from "./grid";
 import { FilterSidebar } from "./FilterSidebar";
 import { SortMenu } from "./SortMenu";
-
-// Grid: mobile 2-up gap 12 · tablet 3-up gap 16 · desktop 4-up gap 24 (3-up while the sidebar squeezes it).
-export const feedGridClass = "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:gap-6 xl:grid-cols-4";
 
 // The part of the home page that depends on the URL (filters), so it renders inside <Suspense>.
 // Mobile (M1): category chips + "Recently added" (H3) + "See all".
 // Desktop (D1): 240 sidebar + gap 48 + results (H2 + sort, grid, load more).
 export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = parseFeedFilters(await searchParams);
-  const { items, nextCursor } = await getFeedPage(filters);
-  // "2h ago" needs the current time. Cache Components only allows new Date() after
-  // connection() marks this part as per-request (it's already inside <Suspense>).
+  // Per-request render: cards show "2h ago" (current time) and fresh database rows.
+  // Cache Components needs connection() before new Date(); we're inside <Suspense>.
   await connection();
-  const now = new Date();
+  const { items, nextCursor } = await getFeedPage(filters);
+  const query = feedQuery(filters);
 
   return (
     <div className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
@@ -43,36 +40,8 @@ export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<
             </div>
           </div>
 
-          {items.length > 0 ? (
-            <div className={feedGridClass}>
-              {items.map((l) => (
-                <ListingCard
-                  key={l.id}
-                  href={`/listings/${l.id}`}
-                  title={l.title}
-                  price={l.price}
-                  condition={l.condition}
-                  likes={l.likes}
-                  photoUrl={l.photoUrl}
-                  status={l.status}
-                  meta={`${l.area} · ${formatTimeAgo(l.createdAt, now)}`}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="type-body-m py-12 text-center text-muted">{HOME_COPY.empty}</p>
-          )}
-
-          {/* Figma "load more": padding 24/0/8/0, gap 10, Secondary M 220 + Body/S hint.
-              TODO(listings): auto-load FEED_AUTO_PAGES pages on scroll first, then show this. */}
-          {nextCursor && (
-            <div className="flex flex-col items-center gap-2.5 pt-6 pb-2">
-              <button type="button" className={buttonStyles({ type: "secondary", size: "m", className: "w-[220px]" })}>
-                {HOME_COPY.loadMore}
-              </button>
-              <p className="type-body-s text-muted">{HOME_COPY.loadMoreHint}</p>
-            </div>
-          )}
+          {/* key: start a fresh list whenever the filters change */}
+          <FeedList key={query} initialItems={items} initialCursor={nextCursor} query={query} />
         </section>
       </div>
     </div>

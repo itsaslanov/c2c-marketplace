@@ -1,13 +1,39 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import { Suspense } from "react";
+import { ListingForm, NewListingMobileHeader } from "@/components/listing/ListingForm";
+import { StatusBanner } from "@/components/ui/StatusBanner";
+import { LISTING_COPY as T } from "@/constants/listings";
+import { requireUser } from "@/lib/session";
 
-export default function Page() {
+export const metadata = { title: "Sell an item" };
+
+// Sell form: Figma M4 (mobile) + D4 (desktop). Login required (proxy redirects early, requireUser checks for real).
+export default function NewListingPage() {
   return (
-    <ScreenPlaceholder
-      title={"Sell an item"}
-      route={"/listings/new"}
-      mobile={"Sell flow"}
-      desktop={"Sell flow"}
-      notes={"Photos (max 5), category, condition, price, area."}
-    />
+    <>
+      <NewListingMobileHeader />
+      {/* D4 page head: padding 48/120/32/120, gap 8, H1 + Body/L muted */}
+      <div className="page-container hidden flex-col gap-2 pt-12 pb-8 lg:flex">
+        <h1 className="type-h1 text-ink-strong">{T.newTitle}</h1>
+        <p className="type-body-l text-muted">{T.newIntro}</p>
+      </div>
+      <div className="lg:page-container lg:pb-24">
+        <Suspense fallback={null}>
+          <SellGate />
+        </Suspense>
+      </div>
+    </>
   );
+}
+
+// Reads the session (per request), so it lives inside <Suspense>.
+async function SellGate() {
+  const user = await requireUser("/listings/new");
+  if (user.status === "suspended") {
+    return (
+      <div className="px-4 lg:px-0">
+        <StatusBanner tone="suspended" title="Your account is suspended" reason="Suspended accounts can't post listings." />
+      </div>
+    );
+  }
+  return <ListingForm />;
 }

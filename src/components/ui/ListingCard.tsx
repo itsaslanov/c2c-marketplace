@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ConditionLevel } from "@/constants/condition";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
+import { formatListingPrice } from "@/lib/format";
 import { Condition } from "./Condition";
 import { Icon } from "./Icon";
 
@@ -60,7 +60,7 @@ export function ListingCard({
       <div className="flex flex-col gap-1">
         <h3 className="type-label-m line-clamp-2 text-ink-strong">{title}</h3>
         <div className="flex items-center gap-2">
-          <span className={cn("type-price-m", reserved ? "text-muted" : "text-ink-strong")}>{formatPrice(price)}</span>
+          <span className={cn("type-price-m", reserved ? "text-muted" : "text-ink-strong")}>{formatListingPrice(price)}</span>
           <span className="ml-auto flex items-center gap-1 py-0.5 pl-1 text-muted">
             <Icon name="heart" size={16} />
             <span className="type-meta">{likes}</span>

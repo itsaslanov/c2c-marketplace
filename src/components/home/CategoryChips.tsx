@@ -2,7 +2,7 @@ import Link from "next/link";
 import { chipStyles } from "@/components/ui/Chip";
 import { CATEGORIES } from "@/constants/categories";
 import { HOME_COPY } from "@/constants/copy";
-import { feedHref, type FeedFilters } from "@/lib/listings/feed";
+import { feedHref, type FeedFilters } from "@/lib/listings/filters";
 
 // Figma M1 "categories": horizontal row, gap 8, padding 16/0/0/16. "All" + one Chip per category.
 // Mobile only (desktop has the sidebar). Each chip is a link, so it works without JS.

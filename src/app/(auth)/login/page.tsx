@@ -1,11 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { safeReturnTo } from "@/lib/return-to";
 import { EMAIL_CODE } from "@/constants/auth";
 
 // Test-mode login page. Real UI comes from Figma later.
 export default function LoginPage() {
+  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -30,6 +33,9 @@ export default function LoginPage() {
     const { error } = await authClient.signIn.emailOtp({ email, otp: code });
     setLoading(false);
     if (error) return setError(error.message ?? "Wrong or expired code.");
+    // Came from a protected page (proxy adds ?next=…)? Go back there.
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next) router.replace(safeReturnTo(next));
   }
 
   if (isPending) return <div className="space-y-4">Loading…</div>;
