@@ -3,6 +3,7 @@ import { FEED_PAGE_SIZE, type SortValue } from "@/constants/feed";
 import type { Prisma } from "@/generated/prisma/client";
 import { formatTimeAgo } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { getSavedIds } from "@/lib/favorites/queries";
 import { publicUrl, thumbKeyFor } from "@/lib/storage";
 import type { FeedCard, FeedFilters } from "./filters";
 
@@ -14,6 +15,7 @@ import type { FeedCard, FeedFilters } from "./filters";
 
 export const cardSelect = {
   id: true,
+  sellerId: true,
   title: true,
   price: true,
   condition: true,
@@ -22,19 +24,22 @@ export const cardSelect = {
   district: true,
   createdAt: true,
   photos: { select: { key: true }, where: { position: 0 }, take: 1 },
+  _count: { select: { favorites: true } },
 } satisfies Prisma.ListingSelect;
 
 type CardRow = Prisma.ListingGetPayload<{ select: typeof cardSelect }>;
 
-export function toCard(row: CardRow, now: Date): FeedCard {
+export function toCard(row: CardRow, now: Date, savedIds?: Set<string>, viewerId?: string | null): FeedCard {
   return {
     id: row.id,
     title: row.title,
     price: row.price,
     condition: row.condition,
-    status: row.status === "reserved" ? "reserved" : "available",
+    status: row.status === "active" ? "available" : row.status,
     meta: `${shortAreaLabel(row.city, row.district)} · ${formatTimeAgo(row.createdAt, now)}`,
-    likes: 0, // TODO(favorites): count saves
+    likes: row._count.favorites,
+    saved: savedIds?.has(row.id) ?? false,
+    own: !!viewerId && row.sellerId === viewerId,
     photoUrl: row.photos[0] ? publicUrl(thumbKeyFor(row.photos[0].key)) : null, // cards use the ~400px thumbnail
   };
 }
@@ -80,6 +85,7 @@ export async function getFeedPage(
   filters: FeedFilters,
   cursorRaw?: string | null,
   now = new Date(),
+  viewerId?: string | null,
 ): Promise<{ items: FeedCard[]; nextCursor: string | null }> {
   const { orderBy, after } = orderAndCursor(filters.sort, decodeCursor(cursorRaw));
 
@@ -106,5 +112,6 @@ export async function getFeedPage(
       ? encodeCursor({ v: filters.sort === "newest" ? last.createdAt.toISOString() : last.price, id: last.id })
       : null;
 
-  return { items: page.map((r) => toCard(r, now)), nextCursor };
+  const savedIds = await getSavedIds(viewerId, page.map((r) => r.id));
+  return { items: page.map((r) => toCard(r, now, savedIds, viewerId)), nextCursor };
 }

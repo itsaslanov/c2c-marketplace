@@ -22,19 +22,25 @@ enum UserStatus {
 
 // Core fields match Better Auth's user table so auth can plug in later.
 model User {
-  id            String     @id @default(cuid())
-  name          String
-  email         String     @unique
-  emailVerified Boolean    @default(false)
-  image         String?
-  role          Role       @default(user)
-  status        UserStatus @default(active)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  emailVerified   Boolean    @default(false)
+  image           String?
+  role            Role       @default(user)
+  status          UserStatus @default(active)
+  /// Home area (Figma M16 "Your area"): city slug + district from src/constants/areas.ts.
+  city            String?
+  district        String?
+  /// When the user accepted Terms + Privacy Policy at onboarding (PIPA consent record).
+  termsAcceptedAt DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
-  sessions Session[]
-  accounts Account[]
-  listings Listing[]
+  sessions  Session[]
+  accounts  Account[]
+  listings  Listing[]
+  favorites Favorite[]
 }
 
 // ---------- Listings ----------
@@ -86,7 +92,8 @@ model Listing {
   /// Soft delete: never hard delete listings.
   deletedAt   DateTime?
 
-  photos ListingPhoto[]
+  photos    ListingPhoto[]
+  favorites Favorite[]
 
   @@index([sellerId])
   // Home feed: newest first, cursor on (createdAt, id). Only rows the feed can show.
@@ -164,4 +171,19 @@ model RateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+}
+
+// ---------- Saved items (the heart) ----------
+
+/// One row per user + listing. The composite primary key makes a double save impossible
+/// and serves "my saved items" (leading userId); the listingId index serves save counts.
+model Favorite {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, listingId])
+  @@index([listingId])
 }

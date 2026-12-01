@@ -79,3 +79,12 @@ export async function deleteObjects(keys: string[]) {
   if (keys.length === 0) return;
   await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));
 }
+
+/**
+ * User avatars: User.image holds our storage key ("avatars/<userId>/<uuid>.webp") for uploaded photos,
+ * or a full https URL for photos from Kakao/Google later. Returns something <Avatar src> can show.
+ */
+export function avatarUrl(image: string | null | undefined) {
+  if (!image) return null;
+  return /^https?:\/\//.test(image) ? image : publicUrl(image);
+}

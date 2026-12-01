@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ListingForm, NewListingMobileHeader } from "@/components/listing/ListingForm";
+import { ListingForm, ListingFormMobileHeader } from "@/components/listing/ListingForm";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { LISTING_COPY as T } from "@/constants/listings";
 import { requireUser } from "@/lib/session";
@@ -10,7 +10,7 @@ export const metadata = { title: "Sell an item" };
 export default function NewListingPage() {
   return (
     <>
-      <NewListingMobileHeader />
+      <ListingFormMobileHeader title={T.newTitle} />
       {/* D4 page head: padding 48/120/32/120, gap 8, H1 + Body/L muted */}
       <div className="page-container hidden flex-col gap-2 pt-12 pb-8 lg:flex">
         <h1 className="type-h1 text-ink-strong">{T.newTitle}</h1>

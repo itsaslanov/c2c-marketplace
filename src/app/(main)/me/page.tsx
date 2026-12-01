@@ -1,12 +1,7 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return (
-    <ScreenPlaceholder
-      title={"My page"}
-      route={"/me"}
-      mobile={"M24 My page"}
-      notes={"Login required."}
-    />
-  );
+// My page (Figma M24) is the same screen as M25: profile, shortcuts and "My listings".
+// It lives at /me/listings; the "Me" tab points here, so forward.
+export default function MyPage() {
+  redirect("/me/listings");
 }
