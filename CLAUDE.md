@@ -51,7 +51,9 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: seller profile /users/[id] (M13/D12): public info, live listings via the feed `seller` filter, Reviews tab (empty).
 - Done: Delete account (settings → type DELETE): 30-day grace period, restore by logging in, purge wipes personal
   data + storage folders (`src/lib/account/deletion.ts`). Purge scheduler not set yet (needs hosting).
-- Next: see remainder.md (chat, reviews, reports, Kakao/Google, deploy).
+- Done: chat (polling) + Make offer: /chat list (M29/M35), /chat/[roomId] (M3/M8), offer sheet (M7), offer cards
+  with accept/decline/counter, seller Reserve, desktop inbox (D3, no details pane yet).
+- Next: see remainder.md (deal done + who bought it, reviews, reports, Kakao/Google, deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -80,7 +82,7 @@ Before saying a task is done: `npm run lint` and `npm run build` must pass.
 | Email codes | Resend |
 | Photos | Supabase Storage via its S3 API (`@aws-sdk/client-s3`, presigned PUT from the browser), all in `src/lib/storage.ts`. Switch to Cloudflare R2 later by changing only `.env`. DB stores only the object key. |
 | Map | Naver Maps |
-| Chat | `TODO: decide` (Supabase Realtime / polling / Pusher / Ably) |
+| Chat | Polling for v1 (decided): `usePolling` hook (pauses when the tab is hidden, backs off 3s → 30s while idle), optimistic sends with `clientId`, incremental fetch by `Message.seq`. Can move to real-time later without schema changes. |
 | Validation | `TODO: decide` (suggested: Zod, validated on the server for every input) |
 | Hosting | `TODO: decide` (suggested: Vercel, functions region `icn1` Seoul, next to the DB) |
 | Verified badge | Linking a Kakao account ("Link Kakao to sell"). No SMS, no phone verification. |
@@ -186,7 +188,11 @@ src/
   New tables: add `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` to their migration.
 - Category: fixed list from the design (`src/constants/categories.ts`): furniture, electronics, kitchen,
   clothing, bikes, books. Stored as a slug on Listing, not a table.
-- `ChatRoom` (one per listing + buyer) and `Message`.
+- `ChatRoom`: one per (listing, buyer), `sellerId` copied for "my chats" indexes, `lastMessageAt` (null until the first
+  message), `buyerLastReadSeq` / `sellerLastReadSeq` for unread counts + "Read" receipts.
+- `Message`: `seq` BigInt autoincrement (poll "after seq N", plus a 15s overlap for out-of-order commits),
+  `kind` text|offer, `offerAmount` + `offerStatus` (pending/accepted/declined, 24h expiry), `clientId` unique per sender.
+  Accept/decline is a compare-and-set: only the recipient, only while pending and unexpired.
 - `Favorite`: composite PK (userId, listingId) + index on listingId. Save counts via `_count`; the viewer's saved
   state per page with `getSavedIds()` (one query per page, never per card). Can't save your own listing.
 - `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).

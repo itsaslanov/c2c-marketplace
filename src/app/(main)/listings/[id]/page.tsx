@@ -19,7 +19,9 @@ import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail 
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { SaveButton } from "@/components/ui/SaveButton";
-import { avatarUrl, publicUrl } from "@/lib/storage";
+import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
+import { MakeOfferButton } from "@/components/chat/MakeOfferButton";
+import { startChat } from "@/lib/chat/actions";
 
 // Listing detail: Figma M2 (mobile) + D2 (desktop).
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
@@ -180,10 +182,15 @@ function Head({ listing, price, categoryLabel, now, isOwner }: { listing: Listin
         {listing.status === "reserved" && <Badge tone="info">Reserved</Badge>}
         {listing.status === "sold" && <Badge tone="neutral">Sold</Badge>}
         {listing.negotiable && !isOwner && listing.status === "active" && (
-          // TODO(offers): opens the Make offer sheet (M7/D7) once chat exists.
-          <Link href={`/chat?listing=${listing.id}`} className="type-label-m text-brand">
-            {T.makeOffer}
-          </Link>
+          <MakeOfferButton
+            listingId={listing.id}
+            listing={{
+              title: listing.title,
+              price: listing.price,
+              thumbUrl: listing.photos[0] ? publicUrl(thumbKeyFor(listing.photos[0].key)) : null,
+              sellerName: listing.seller.name,
+            }}
+          />
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
@@ -195,15 +202,17 @@ function Head({ listing, price, categoryLabel, now, isOwner }: { listing: Listin
   );
 }
 
-// Buyer: "Chat with seller". Owner: "Edit listing". TODO(chat): start a chat room for this listing.
+// Buyer: "Chat with seller" (form → startChat: opens or creates the room, works before JS loads). Owner: "Edit listing".
 function PrimaryAction({ listingId, isOwner, className }: { listingId: string; isOwner: boolean; className?: string }) {
   return isOwner ? (
     <Link href={`/listings/${listingId}/edit`} className={buttonStyles({ type: "secondary", className })}>
       {T.edit}
     </Link>
   ) : (
-    <Link href={`/chat?listing=${listingId}`} className={buttonStyles({ className })}>
-      {T.chat}
-    </Link>
+    <form action={startChat.bind(null, listingId)} className={className}>
+      <button type="submit" className={buttonStyles({ fullWidth: true })}>
+        {T.chat}
+      </button>
+    </form>
   );
 }
