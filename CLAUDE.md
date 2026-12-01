@@ -49,7 +49,9 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: saved items: `Favorite` table, heart on cards + listing page (SaveButton, optimistic), /me/saved (M30/D28/M36).
 - Done: search /search (M31/M32/M34, D26/D27) with ILIKE + pg_trgm, area picker (M37) on home + search.
 - Done: seller profile /users/[id] (M13/D12): public info, live listings via the feed `seller` filter, Reviews tab (empty).
-- Next: Delete account (PIPA). Then: reviews, chat, reports (see remainder.md).
+- Done: Delete account (settings → type DELETE): 30-day grace period, restore by logging in, purge wipes personal
+  data + storage folders (`src/lib/account/deletion.ts`). Purge scheduler not set yet (needs hosting).
+- Next: see remainder.md (chat, reviews, reports, Kakao/Google, deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -63,6 +65,7 @@ npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Pr
                        # src/lib/prisma.ts swaps in a fresh client on the next request; restart dev only if it still complains.
 npx prisma studio      # browse the database
 npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
+npm run purge:deleted  # wipe accounts whose 30-day deletion grace period ended (same code as the cron route)
 ```
 Before saying a task is done: `npm run lint` and `npm run build` must pass.
 
@@ -117,6 +120,7 @@ BETTER_AUTH_SECRET, BETTER_AUTH_URL
 RESEND_API_KEY, EMAIL_FROM
 STORAGE_ENDPOINT, STORAGE_REGION, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY, STORAGE_BUCKET,
 NEXT_PUBLIC_STORAGE_PUBLIC_URL
+CRON_SECRET (deploy: protects the purge route)
 DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal (any email works, e.g. demo-seller@example.com)
 
 # Later
@@ -257,7 +261,12 @@ src/
   The bucket also has its own file size limit + allowed MIME types as the hard guard.
 
 ## Privacy (Korea, PIPA)
-- Collect only what is needed. Users can delete their account.
+- Collect only what is needed. Users can delete their account: `deletionRequestedAt` (hidden + logged out,
+  restorable for 30 days) → purge sets `deletedAt` and wipes name/email/photo/area, listing text, saves,
+  logins and the user's storage folders. The empty user row stays for future chats/reviews.
+- `/api/cron/purge-deleted-accounts` needs `Authorization: Bearer $CRON_SECRET`; schedule it daily at deploy time.
+- `TODO: decide` with a lawyer before launch: whether Korean e-commerce law requires keeping some transaction
+  records longer than 30 days.
 - Need Terms of Service + Privacy Policy pages before launch.
 - Location: store neighborhood-level only unless the user agrees to more.
 

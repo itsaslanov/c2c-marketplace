@@ -4,7 +4,7 @@
 //
 // The database stores only the object key (e.g. "listings/<userId>/<uuid>.webp").
 // URLs are built from the key when rendering: publicUrl(key).
-import { DeleteObjectsCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 function env(name: string) {
@@ -77,3 +77,13 @@ export async function deleteObjects(keys: string[]) {
   await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));
 }
 
+/** Delete every object under a folder, e.g. "listings/<userId>/" (account purge). Pages through 1000 at a time. */
+export async function deletePrefix(prefix: string) {
+  if (!prefix.endsWith("/") || prefix.length < 10) throw new Error("deletePrefix needs a specific folder like listings/<userId>/");
+  let token: string | undefined;
+  do {
+    const page = await s3().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }));
+    await deleteObjects((page.Contents ?? []).flatMap((o) => (o.Key ? [o.Key] : [])));
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+}

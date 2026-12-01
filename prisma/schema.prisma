@@ -24,20 +24,24 @@ enum UserStatus {
 
 // Core fields match Better Auth's user table so auth can plug in later.
 model User {
-  id              String     @id @default(cuid())
-  name            String
-  email           String     @unique
-  emailVerified   Boolean    @default(false)
-  image           String?
-  role            Role       @default(user)
-  status          UserStatus @default(active)
+  id                  String     @id @default(cuid())
+  name                String
+  email               String     @unique
+  emailVerified       Boolean    @default(false)
+  image               String?
+  role                Role       @default(user)
+  status              UserStatus @default(active)
   /// Home area (Figma M16 "Your area"): city slug + district from src/constants/areas.ts.
-  city            String?
-  district        String?
+  city                String?
+  district            String?
   /// When the user accepted Terms + Privacy Policy at onboarding (PIPA consent record).
-  termsAcceptedAt DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  termsAcceptedAt     DateTime?
+  /// "Delete account" requested (30-day grace period; logging in again can restore it).
+  deletionRequestedAt DateTime?
+  /// Personal data wiped after the grace period. The empty row stays so chats/reviews don't break.
+  deletedAt           DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
   sessions  Session[]
   accounts  Account[]
