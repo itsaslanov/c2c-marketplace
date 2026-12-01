@@ -32,13 +32,7 @@ export function MobileHomeHeader() {
             <Icon name="sliders" size={20} label="Filters" />
           </Link>
         </form>
-
-        {/* location: gap 6, pin + Label/S + chevron-down */}
-        <Link href="/area" className="flex items-center gap-1.5 self-start text-ink">
-          <Icon name="pin" size={16} />
-          <span className="type-label-s">{HOME_COPY.allLocations}</span>
-          <Icon name="chevron-down" size={16} />
-        </Link>
+        {/* The location row (area picker) depends on the URL, so it renders in HomeFeed (inside Suspense). */}
       </div>
     </div>
   );

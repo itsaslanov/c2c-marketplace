@@ -4,6 +4,7 @@ import { HOME_COPY } from "@/constants/copy";
 import { getFeedPage } from "@/lib/listings/feed";
 import { getSession } from "@/lib/session";
 import { feedQuery, parseFeedFilters } from "@/lib/listings/filters";
+import { LocationButton } from "@/components/search/LocationButton";
 import { CategoryChips } from "./CategoryChips";
 import { FeedList } from "./FeedList";
 import { feedGridClass } from "./grid";
@@ -29,6 +30,10 @@ export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<
       </aside>
 
       <div className="min-w-0 flex-1">
+        {/* M1 "location" row (pin + area + chevron), right under the search field. Mobile only. */}
+        <div className="flex px-4 pt-4 lg:hidden">
+          <LocationButton filters={filters} variant="row" />
+        </div>
         <CategoryChips filters={filters} />
 
         <section className="flex flex-col gap-4 px-4 pt-8 md:px-6 lg:gap-6 lg:p-0">

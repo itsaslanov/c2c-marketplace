@@ -1,5 +1,5 @@
 import { shortAreaLabel } from "@/constants/areas";
-import { FEED_PAGE_SIZE, type SortValue } from "@/constants/feed";
+import { FEED_PAGE_SIZE, SEARCH_LIMITS, type SortValue } from "@/constants/feed";
 import type { Prisma } from "@/generated/prisma/client";
 import { formatTimeAgo } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -78,6 +78,22 @@ function orderAndCursor(sort: SortValue, cursor: Cursor | null) {
 }
 
 /**
+ * Search words → every word must appear in the title OR the description (case-insensitive).
+ * Prisma turns `contains` + insensitive into ILIKE '%word%', which the pg_trgm GIN indexes serve.
+ * %, _ and \ are escaped so they match literally instead of acting as wildcards.
+ */
+function searchWhere(q?: string): Prisma.ListingWhereInput {
+  const words = (q ?? "").split(" ").filter(Boolean).slice(0, SEARCH_LIMITS.maxWords);
+  if (words.length === 0) return {};
+  return {
+    AND: words.map((word) => {
+      const w = word.replace(/[\\%_]/g, "\\$&");
+      return { OR: [{ title: { contains: w, mode: "insensitive" } }, { description: { contains: w, mode: "insensitive" } }] };
+    }),
+  };
+}
+
+/**
  * One page of the feed: active + reserved, not deleted, newest first by default.
  * Cursor pagination on (createdAt, id) or (price, id): no OFFSET, no COUNT(*).
  */
@@ -93,6 +109,10 @@ export async function getFeedPage(
     where: {
       deletedAt: null,
       status: { not: "sold" }, // matches the partial feed indexes
+      ...searchWhere(filters.q),
+      ...(filters.seller && { sellerId: filters.seller }),
+      ...(filters.city && { city: filters.city }),
+      ...(filters.district && { district: filters.district }),
       ...(filters.category && { category: filters.category }),
       ...(filters.conditions.length > 0 && { condition: { in: filters.conditions } }),
       ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {

@@ -5,6 +5,8 @@ generator client {
 }
 
 // The connection URL lives in prisma.config.ts (Prisma 7), not here.
+// Extensions are NOT tracked by Prisma (Supabase pre-installs some, which would look like drift).
+// pg_trgm is enabled by hand in the search_trgm migration.
 datasource db {
   provider = "postgresql"
 }
@@ -98,6 +100,9 @@ model Listing {
   @@index([sellerId])
   // Home feed: newest first, cursor on (createdAt, id). Only rows the feed can show.
   @@index([createdAt(sort: Desc), id(sort: Desc)], map: "Listing_feed_idx", where: raw("\"deletedAt\" IS NULL AND \"status\" <> 'sold'"))
+  // Search box: ILIKE "%word%" on title / description, served by trigram (pg_trgm) GIN indexes.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_title_trgm_idx")
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_description_trgm_idx")
   // Home feed filtered by category.
   @@index([category, createdAt(sort: Desc), id(sort: Desc)], map: "Listing_feed_category_idx", where: raw("\"deletedAt\" IS NULL AND \"status\" <> 'sold'"))
 }
