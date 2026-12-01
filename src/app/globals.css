@@ -36,6 +36,7 @@
   --color-danger-soft: #fde8e8; /* Badge danger, StatusBanner suspended */
   --color-kakao: #fee500; /* Kakao brand yellow (SocialButton, Kakao verified badge) */
   --color-kakao-ink: #191919;
+  --color-scrim: #000000; /* photo overlays, e.g. "1 / 5" counter at 55% */
 
   /* Space (Figma "space/N"). Tailwind's default 4px scale already matches: p-4 = 16px, gap-6 = 24px. */
   --space-4: 4px;

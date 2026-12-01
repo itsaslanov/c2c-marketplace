@@ -24,11 +24,12 @@ A Karrot-style C2C secondhand marketplace for foreigners living in Korea.
 Only these three are in use right now. Build nothing else unless I ask.
 1. **Supabase** (Free plan): PostgreSQL database.
 2. **Prisma**: schema, migrations, client.
+   **Supabase Storage** (S3 API) for listing photos, bucket `listing-photos` (public read).
 3. **Resend**: sends the 6-digit email login code (via Better Auth `emailOTP`).
    Test mode: send from Resend's `onboarding@resend.dev`; it only delivers to my own
    Resend account email until a domain is verified.
 
-**Later (not now):** Kakao + Google login, Kakao verified badge, Cloudflare R2 photos,
+**Later (not now):** Kakao + Google login, Kakao verified badge, Cloudflare R2 (only if we outgrow Supabase Storage),
 Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their packages or env vars yet.
 
 ## Status
@@ -37,8 +38,11 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: email-code login (Better Auth `emailOTP` + Resend) working. Test page at `/login`.
   Resend sends from `onboarding@resend.dev`, so codes only reach the Resend account email for now.
 - Done: design tokens + Funnel fonts, ui components (01 Foundations), home page M1/D1 (mock feed).
-- Next (test mode): listings CRUD (no photos yet), then switch getFeedPage() to Prisma.
-- After test mode: Kakao/Google → photos (R2) → map → chat → admin.
+- Done (branch feat/listings): Listing + ListingPhoto tables, sell form /listings/new (M4/D4, no photos),
+  detail page /listings/[id] (M2/D2), home feed on Prisma with cursor paging, seed data, proxy + admin role check.
+- Done: photo upload (Supabase Storage via S3 API, browser WebP compression, presigned PUT).
+- Next: edit/delete/mark sold (/me/listings), login screens M14/M15.
+- After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
 ## Commands
@@ -49,6 +53,7 @@ npm run lint           # ESLint
 npx prisma migrate dev --name <name>   # create + apply a migration (uses DIRECT_URL)
 npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Prisma 7 no longer does it), then restart `npm run dev`
 npx prisma studio      # browse the database
+npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
 ```
 Before saying a task is done: `npm run lint` and `npm run build` must pass.
 
@@ -61,7 +66,7 @@ Before saying a task is done: `npm run lint` and `npm run build` must pass.
 | ORM | Prisma 7 with `@prisma/adapter-pg` |
 | Auth | Better Auth: Kakao, Google, email 6-digit code (`emailOTP` plugin). No passwords. |
 | Email codes | Resend |
-| Photos | Cloudflare R2 (presigned uploads from the browser). DB stores only keys. |
+| Photos | Supabase Storage via its S3 API (`@aws-sdk/client-s3`, presigned PUT from the browser), all in `src/lib/storage.ts`. Switch to Cloudflare R2 later by changing only `.env`. DB stores only the object key. |
 | Map | Naver Maps |
 | Chat | `TODO: decide` (Supabase Realtime / polling / Pusher / Ably) |
 | Validation | `TODO: decide` (suggested: Zod, validated on the server for every input) |
@@ -78,6 +83,12 @@ Before saying a task is done: `npm run lint` and `npm run build` must pass.
 - Writes (create/update/delete): Server Actions. Route Handlers only for webhooks,
   Better Auth's handler, and presigned-URL endpoints.
 - Always check auth and user `status` on the server inside each action, not only in the UI.
+  Helpers: `getSession()` / `requireUser(returnTo)` in `src/lib/session.ts`. `src/proxy.ts` is only an early cookie check.
+- Current time / random values (`new Date()`, `Math.random()`): call `await connection()` first, inside `<Suspense>`.
+- Request data (`searchParams`, `params`, `headers()`, `usePathname()` on dynamic routes) must render inside `<Suspense>`.
+- Never import Prisma (or anything that does) into a `"use client"` file. Shared helpers for client code live in
+  Prisma-free modules (e.g. `src/lib/listings/filters.ts`); DB code lives next to it (`feed.ts`, `detail.ts`).
+- Non-component values (strings, objects) exported from a `"use client"` file can't be used by server components.
 
 ## Prisma 7 notes
 - The generator needs an explicit `output`; import the client from that path, not `@prisma/client`.
@@ -95,11 +106,12 @@ All listed in `.env.example` with empty values. Real values only in `.env` (neve
 DATABASE_URL, DIRECT_URL
 BETTER_AUTH_SECRET, BETTER_AUTH_URL
 RESEND_API_KEY, EMAIL_FROM
+STORAGE_ENDPOINT, STORAGE_REGION, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY, STORAGE_BUCKET,
+NEXT_PUBLIC_STORAGE_PUBLIC_URL
 
 # Later
 KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, NEXT_PUBLIC_R2_PUBLIC_URL
 NEXT_PUBLIC_NAVER_MAP_CLIENT_ID
 ```
 Only `NEXT_PUBLIC_*` values may reach the browser.
@@ -138,7 +150,7 @@ src/
     dev/          temporary helpers (ScreenPlaceholder), delete when pages are built
   config/site.ts  siteConfig (brand name, description)
   constants/      fixed texts (condition labels, categories, auth limits) in one place
-  lib/            prisma, auth, auth-client, email, cn, format (later: r2)
+  lib/            prisma, auth, auth-client, email, cn, format, storage (S3 API), image-compress (browser)
     listings/     feed.ts: URL filters ↔ FeedFilters, getFeedPage() (mock data until the Listing table exists)
   generated/      Prisma client (git-ignored, from `prisma generate`)
   proxy.ts        Next 16 proxy (former middleware), later: redirect /me + /admin to /login
@@ -150,8 +162,11 @@ src/
 
 ## Data model (overview)
 - `User` (+ Better Auth `Session`, `Account`, `Verification`), with `role`, `status`, avatar, neighborhood.
-- `Listing`: seller, title, description, price, condition, category, status, location, `deletedAt`.
-- `ListingPhoto`: listing, R2 key of the full image + thumbnail, `position` (0–4).
+- `Listing`: seller, title, description, price (Int KRW, 0 = Free), negotiable, condition, category, status,
+  city + district, meetSpot (text), `deletedAt`. DB guards: CHECK price >= 0; partial feed indexes skip deleted + sold.
+- `ListingPhoto`: listing, `key` (storage object key only; URLs built with `publicUrl(key)`), `position` 0–4 (CHECK), unique per listing.
+- All tables have RLS enabled with no policies (Data API can't read them; Prisma as table owner is unaffected).
+  New tables: add `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` to their migration.
 - Category: fixed list from the design (`src/constants/categories.ts`): furniture, electronics, kitchen,
   clothing, bikes, books. Stored as a slug on Listing, not a table.
 - `ChatRoom` (one per listing + buyer) and `Message`.
@@ -166,10 +181,12 @@ src/
   - Fair: "Visible wear or small flaws, but works as it should."
   - For parts: "Doesn't fully work. Sold for repair or parts."
   Shown as a 4-dot meter (●●●● / ●●●○ / ●●○○ / ●○○○), one colour.
-- **Price**: KRW, stored as an integer (no decimals). `TODO: decide` "Free / giveaway" option and "negotiable" flag.
-- Title/description length limits: `TODO: decide` (suggested 60 / 2000 chars).
+- **Price**: KRW, stored as an integer (no decimals). Decided: "Give it away for free" (price 0, shown as "Free")
+  and "Accept price offers" (`negotiable`, shows "Make offer"). Free listings can't be negotiable.
+- Limits in `src/constants/listings.ts`: title 60, description 2000, price max ₩100,000,000, meet spot 80, 5 photos.
 - Listing statuses: active, reserved, sold. Soft delete (`deletedAt`), never hard delete.
-- **Location**: `TODO: decide` neighborhood (동) picker vs GPS, radius filter, what Naver Maps shows.
+- **Location** (from Figma M37): city/province → district, `src/constants/areas.ts`. Feed filter "All of Korea" for now.
+  Listings also have an optional meet-up spot (text). `TODO: decide` radius search / GPS and what Naver Maps shows.
   Never show a seller's exact address.
 - **Search**: `TODO: decide` (Postgres `ILIKE` for v1, full-text later).
 - Users have `role` (user/admin) and `status` (active/warned/suspended).
@@ -182,8 +199,9 @@ src/
 - Home feed: cursor pagination (20 per page, cursor on `createdAt` + `id`, no `COUNT(*)`).
   Auto-load the first 3 pages, then a "Load more items" button so the footer stays reachable.
 - Photos: compress in the browser to WebP (max ~1600px) plus a ~400px thumbnail, max 5 per listing.
-  R2 keys: `listings/{listingId}/{uuid}.webp` and `.../{uuid}_thumb.webp`.
-  Add the R2 public host to `images.remotePatterns` in `next.config.ts`.
+  Keys: `listings/{userId}/{uuid}.webp` + `{uuid}_thumb.webp` (user-scoped so the server can check ownership;
+  the listing doesn't exist yet at upload time). `images.remotePatterns` is built from `NEXT_PUBLIC_STORAGE_PUBLIC_URL`.
+  Never import `src/lib/storage.ts` into client code: its access keys bypass Storage RLS.
   Delete orphan uploads (uploaded but never attached to a listing): `TODO: decide` how.
 
 ## Limits
@@ -213,7 +231,8 @@ src/
 - Supabase **Data API is turned OFF** (the app only uses Prisma). Don't use `supabase-js` or turn it back on
   without adding RLS policies to every table first.
 - Never trust the client: auth, ownership ("is this my listing?") and status checks happen on the server.
-- Presigned upload URLs: short expiry, limit file type (image/webp) and size.
+- Presigned upload URLs: 5 min expiry, Content-Type + Content-Length signed, webp/jpeg only, ≤2 MB (thumb ≤300 KB).
+  The bucket also has its own file size limit + allowed MIME types as the hard guard.
 
 ## Privacy (Korea, PIPA)
 - Collect only what is needed. Users can delete their account.
@@ -223,7 +242,8 @@ src/
 ## Free-tier limits to keep in mind
 - Supabase: 500 MB database, pauses after 1 week of inactivity, no backups.
   `TODO: decide` keep-alive ping (cron) and manual backup (`pg_dump`) routine.
-- R2: 10 GB storage, 1M writes and 10M reads per month, free egress.
+- Supabase Storage: 1 GB storage on Free, shared project egress quota.
+- R2 (later): 10 GB storage, 1M writes and 10M reads per month, free egress.
 - Resend: 100 emails/day, 3,000/month.
 - Vercel Hobby (if used): non-commercial use only. Upgrade before monetizing.
 

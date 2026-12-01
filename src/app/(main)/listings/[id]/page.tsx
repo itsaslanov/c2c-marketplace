@@ -1,13 +1,195 @@
-import { ScreenPlaceholder } from "@/components/dev/ScreenPlaceholder";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ListingGallery } from "@/components/listing/ListingGallery";
+import { ShowMoreText } from "@/components/listing/ShowMoreText";
+import { Badge } from "@/components/ui/Badge";
+import { buttonStyles } from "@/components/ui/Button";
+import { Condition } from "@/components/ui/Condition";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { ListingCard } from "@/components/ui/ListingCard";
+import { SellerRow } from "@/components/ui/SellerRow";
+import { areaLabel, getCity } from "@/constants/areas";
+import { CATEGORIES } from "@/constants/categories";
+import { CONDITIONS } from "@/constants/condition";
+import { LISTING_COPY as T } from "@/constants/listings";
+import { formatListingPrice, formatTimeAgo } from "@/lib/format";
+import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail } from "@/lib/listings/detail";
+import { getSession } from "@/lib/session";
+import { publicUrl } from "@/lib/storage";
 
-export default function Page() {
+// Listing detail: Figma M2 (mobile) + D2 (desktop).
+export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
   return (
-    <ScreenPlaceholder
-      title={"Listing detail"}
-      route={"/listings/[id]"}
-      mobile={"Listing detail"}
-      desktop={"Listing detail"}
-      notes={"Condition + default description, SellerRow."}
-    />
+    <Suspense fallback={<div className="h-[400px] animate-pulse bg-surface lg:hidden" />}>
+      <ListingView params={params} />
+    </Suspense>
+  );
+}
+
+function MetaItem({ icon, children }: { icon: IconName; children: React.ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5 text-muted">
+      <Icon name={icon} size={16} />
+      <span className="type-body-s">{children}</span>
+    </span>
+  );
+}
+
+async function ListingView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await connection(); // per request: "2h ago" + who is viewing
+  const listing = await getListing(id);
+  if (!listing) notFound();
+
+  const now = new Date();
+  const [session, salesCount, more] = await Promise.all([
+    getSession(),
+    getSellerSalesCount(listing.sellerId),
+    getMoreFromSeller(listing.sellerId, listing.id, now),
+  ]);
+
+  const isOwner = session?.user.id === listing.sellerId;
+  const category = CATEGORIES.find((c) => c.slug === listing.category);
+  const sellerFirstName = listing.seller.name.split(" ")[0];
+  const price = formatListingPrice(listing.price);
+
+  return (
+    <>
+      {/* D2 breadcrumb: padding 24/120, gap 8, Body/S */}
+      <nav aria-label="Breadcrumb" className="page-container hidden items-center gap-2 py-6 lg:flex">
+        <Link href="/" className="type-body-s text-muted hover:text-ink">
+          Home
+        </Link>
+        <Icon name="chevron-right" size={16} className="text-muted" />
+        <Link href={`/?category=${listing.category}`} className="type-body-s text-ink">
+          {category?.label}
+        </Link>
+      </nav>
+
+      <div className="lg:page-container lg:flex lg:gap-12 lg:pb-16">
+        <div className="lg:w-[55%] lg:max-w-[664px] lg:shrink-0">
+          <ListingGallery photos={listing.photos.map((p) => publicUrl(p.key))} title={listing.title} />
+        </div>
+
+        {/* Body / panel: M2 padding 16/16/32/16, gap 24 */}
+        <div className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-8 lg:p-0">
+          <SellerRow
+            href={`/users/${listing.seller.id}`}
+            name={listing.seller.name}
+            avatarUrl={listing.seller.image}
+            reviewCount={0}
+            salesCount={salesCount}
+            area={getCity(listing.city)?.label ?? listing.city}
+          />
+
+          <Head listing={listing} price={price} categoryLabel={category?.label} now={now} isOwner={isOwner} />
+
+          <hr className="border-line lg:hidden" />
+
+          <section className="flex flex-col gap-2">
+            <h2 className="type-h3 text-ink-strong">{T.about}</h2>
+            <ShowMoreText text={listing.description} />
+          </section>
+
+          {/* D2 actions: Chat (Primary L, fill). Mobile has the fixed action bar instead. */}
+          <div className="hidden lg:flex">
+            <PrimaryAction listingId={listing.id} isOwner={isOwner} className="flex-1" />
+          </div>
+
+          {/* Condition box: surface, radius 12, padding 16, gap 12 (16 desktop) */}
+          <div className="flex items-center gap-3 rounded-md bg-surface p-4 lg:gap-4">
+            <Icon name="shield-filled" className="text-brand" />
+            <div className="flex shrink-0 flex-col gap-0.5">
+              <span className="type-body-s text-muted">{T.conditionLabel}</span>
+              <Condition level={listing.condition} />
+            </div>
+            <span className="h-9 w-px shrink-0 bg-line" />
+            <p className="type-body-s text-ink lg:type-body-m">{CONDITIONS[listing.condition].description}</p>
+          </div>
+
+          {/* Meet box: card, border, radius 12, padding 12, gap 12. Map preview is a placeholder until Naver Maps. */}
+          <div className="flex items-center gap-3 rounded-md border border-line bg-card p-3 lg:gap-4 lg:pl-4">
+            <Icon name="pin" className="text-ink" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="type-label-m text-ink-strong">
+                {listing.meetSpot ? T.meetNear(listing.meetSpot) : areaLabel(listing.city, listing.district)}
+              </span>
+              {listing.meetSpot && <span className="type-body-s text-muted">{areaLabel(listing.city, listing.district)}</span>}
+            </div>
+            <div className="flex h-14 w-[72px] shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand lg:h-20 lg:w-[120px] lg:rounded-md">
+              <Icon name="pin" size={20} filled />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {more.length > 0 && (
+        <section className="page-container flex flex-col gap-3 pb-8 lg:gap-6 lg:pb-24">
+          <div className="flex items-center justify-between">
+            <h2 className="type-h3 text-ink-strong lg:type-h2">{T.moreFrom(sellerFirstName)}</h2>
+            <Link href={`/users/${listing.seller.id}`} className="flex items-center gap-0.5 text-ink-strong">
+              <span className="type-label-s lg:type-label-m">{T.viewAll}</span>
+              <Icon name="chevron-right" size={16} />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 lg:gap-6">
+            {more.map((l) => (
+              <ListingCard key={l.id} href={`/listings/${l.id}`} {...l} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Spacer so the fixed mobile action bar never covers content. */}
+      <div className="h-24 lg:hidden" />
+
+      {/* M2 action bar: fixed, card, top border, padding 12/16/28/16, gap 16. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-line bg-card px-4 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="type-body-s text-muted">{T.priceLabel}</span>
+          <span className="type-price-m text-ink-strong">{price}</span>
+        </div>
+        <PrimaryAction listingId={listing.id} isOwner={isOwner} />
+      </div>
+    </>
+  );
+}
+
+function Head({ listing, price, categoryLabel, now, isOwner }: { listing: ListingDetail; price: string; categoryLabel?: string; now: Date; isOwner: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h1 className="type-h2 text-ink-strong lg:type-h1">{listing.title}</h1>
+      <div className="flex flex-wrap items-baseline gap-4">
+        <span className="type-price-l text-ink-strong">{price}</span>
+        {listing.status === "reserved" && <Badge tone="info">Reserved</Badge>}
+        {listing.status === "sold" && <Badge tone="neutral">Sold</Badge>}
+        {listing.negotiable && !isOwner && listing.status === "active" && (
+          // TODO(offers): opens the Make offer sheet (M7/D7) once chat exists.
+          <Link href={`/chat?listing=${listing.id}`} className="type-label-m text-brand">
+            {T.makeOffer}
+          </Link>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+        <MetaItem icon="tag">{categoryLabel}</MetaItem>
+        <MetaItem icon="pin">{areaLabel(listing.city, listing.district)}</MetaItem>
+        <MetaItem icon="clock">{formatTimeAgo(listing.createdAt, now)} ago</MetaItem>
+      </div>
+    </div>
+  );
+}
+
+// Buyer: "Chat with seller". Owner: "Edit listing". TODO(chat): start a chat room for this listing.
+function PrimaryAction({ listingId, isOwner, className }: { listingId: string; isOwner: boolean; className?: string }) {
+  return isOwner ? (
+    <Link href={`/listings/${listingId}/edit`} className={buttonStyles({ type: "secondary", className })}>
+      {T.edit}
+    </Link>
+  ) : (
+    <Link href={`/chat?listing=${listingId}`} className={buttonStyles({ className })}>
+      {T.chat}
+    </Link>
   );
 }

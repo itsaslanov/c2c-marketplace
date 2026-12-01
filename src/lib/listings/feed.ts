@@ -1,86 +1,110 @@
-import { isCategorySlug, type CategorySlug } from "@/constants/categories";
-import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
-import { FEED_PAGE_SIZE, SORT_OPTIONS, type SortValue } from "@/constants/feed";
-import { MOCK_LISTINGS } from "./mock-listings";
+import { shortAreaLabel } from "@/constants/areas";
+import { FEED_PAGE_SIZE, type SortValue } from "@/constants/feed";
+import type { Prisma } from "@/generated/prisma/client";
+import { formatTimeAgo } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
+import { publicUrl, thumbKeyFor } from "@/lib/storage";
+import type { FeedCard, FeedFilters } from "./filters";
 
-export type FeedListing = {
-  id: string;
-  title: string;
-  price: number;
-  condition: ConditionLevel;
-  category: CategorySlug;
-  status: "available" | "reserved";
-  area: string;
-  likes: number;
-  photoUrl: string | null;
-  createdAt: Date;
-};
+// Server only (uses Prisma). Filters + URL helpers live in ./filters.ts.
 
-export type FeedFilters = {
-  category?: CategorySlug;
-  conditions: ConditionLevel[];
-  minPrice?: number;
-  maxPrice?: number;
-  sort: SortValue;
-};
+// ---------------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------------
 
-type SearchParams = Record<string, string | string[] | undefined>;
+export const cardSelect = {
+  id: true,
+  title: true,
+  price: true,
+  condition: true,
+  status: true,
+  city: true,
+  district: true,
+  createdAt: true,
+  photos: { select: { key: true }, where: { position: 0 }, take: 1 },
+} satisfies Prisma.ListingSelect;
 
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
+type CardRow = Prisma.ListingGetPayload<{ select: typeof cardSelect }>;
 
-function toPrice(value: string | undefined) {
-  const n = Number(value);
-  return value && Number.isInteger(n) && n >= 0 ? n : undefined;
-}
-
-/** Reads filters from the URL, ignoring anything invalid. */
-export function parseFeedFilters(params: SearchParams): FeedFilters {
-  const category = first(params.category);
-  const sort = first(params.sort);
-  const conditions = [params.condition ?? []]
-    .flat()
-    .filter((c): c is ConditionLevel => c in CONDITIONS);
-
+export function toCard(row: CardRow, now: Date): FeedCard {
   return {
-    category: isCategorySlug(category) ? category : undefined,
-    conditions,
-    minPrice: toPrice(first(params.min)),
-    maxPrice: toPrice(first(params.max)),
-    sort: SORT_OPTIONS.some((o) => o.value === sort) ? (sort as SortValue) : "newest",
+    id: row.id,
+    title: row.title,
+    price: row.price,
+    condition: row.condition,
+    status: row.status === "reserved" ? "reserved" : "available",
+    meta: `${shortAreaLabel(row.city, row.district)} · ${formatTimeAgo(row.createdAt, now)}`,
+    likes: 0, // TODO(favorites): count saves
+    photoUrl: row.photos[0] ? publicUrl(thumbKeyFor(row.photos[0].key)) : null, // cards use the ~400px thumbnail
   };
 }
 
-/** Filters → URL, the reverse of parseFeedFilters. feedHref({ ...filters, category: "bikes" }) → "/?category=bikes" */
-export function feedHref(filters: FeedFilters, base = "/") {
-  const params = new URLSearchParams();
-  if (filters.category) params.set("category", filters.category);
-  for (const c of filters.conditions) params.append("condition", c);
-  if (filters.minPrice !== undefined) params.set("min", String(filters.minPrice));
-  if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
-  if (filters.sort !== "newest") params.set("sort", filters.sort);
-  const query = params.toString();
-  return query ? `${base}?${query}` : base;
+// Cursor = the sort value + id of the last item, so the next page starts right after it.
+type Cursor = { v: string | number; id: string };
+
+const encodeCursor = (c: Cursor) => Buffer.from(JSON.stringify(c)).toString("base64url");
+
+function decodeCursor(raw: string | null | undefined): Cursor | null {
+  if (!raw) return null;
+  try {
+    const c = JSON.parse(Buffer.from(raw, "base64url").toString());
+    return typeof c?.id === "string" && (typeof c.v === "string" || typeof c.v === "number") ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function orderAndCursor(sort: SortValue, cursor: Cursor | null) {
+  if (sort === "newest") {
+    const at = cursor ? new Date(cursor.v) : null;
+    return {
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.ListingOrderByWithRelationInput[],
+      after: at ? { OR: [{ createdAt: { lt: at } }, { createdAt: at, id: { lt: cursor!.id } }] } : {},
+    };
+  }
+  const asc = sort === "price_asc";
+  const v = Number(cursor?.v);
+  return {
+    orderBy: [{ price: asc ? "asc" : "desc" }, { id: asc ? "asc" : "desc" }] satisfies Prisma.ListingOrderByWithRelationInput[],
+    after: cursor
+      ? { OR: [{ price: asc ? { gt: v } : { lt: v } }, { price: v, id: asc ? { gt: cursor.id } : { lt: cursor.id } }] }
+      : {},
+  };
 }
 
 /**
- * First page of the home feed.
- * TODO(listings): replace the mock with Prisma — active + reserved, not deleted,
- * cursor on (createdAt, id), FEED_PAGE_SIZE per page, no COUNT(*).
+ * One page of the feed: active + reserved, not deleted, newest first by default.
+ * Cursor pagination on (createdAt, id) or (price, id): no OFFSET, no COUNT(*).
  */
-export async function getFeedPage(filters: FeedFilters): Promise<{ items: FeedListing[]; nextCursor: string | null }> {
-  const items = MOCK_LISTINGS.filter(
-    (l) =>
-      (!filters.category || l.category === filters.category) &&
-      (filters.conditions.length === 0 || filters.conditions.includes(l.condition)) &&
-      (filters.minPrice === undefined || l.price >= filters.minPrice) &&
-      (filters.maxPrice === undefined || l.price <= filters.maxPrice),
-  ).sort((a, b) => {
-    if (filters.sort === "price_asc") return a.price - b.price;
-    if (filters.sort === "price_desc") return b.price - a.price;
-    return b.createdAt.getTime() - a.createdAt.getTime();
+export async function getFeedPage(
+  filters: FeedFilters,
+  cursorRaw?: string | null,
+  now = new Date(),
+): Promise<{ items: FeedCard[]; nextCursor: string | null }> {
+  const { orderBy, after } = orderAndCursor(filters.sort, decodeCursor(cursorRaw));
+
+  const rows = await prisma.listing.findMany({
+    where: {
+      deletedAt: null,
+      status: { not: "sold" }, // matches the partial feed indexes
+      ...(filters.category && { category: filters.category }),
+      ...(filters.conditions.length > 0 && { condition: { in: filters.conditions } }),
+      ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
+        price: { gte: filters.minPrice, lte: filters.maxPrice },
+      }),
+      ...after,
+    },
+    orderBy,
+    take: FEED_PAGE_SIZE + 1, // one extra tells us whether there's a next page
+    select: cardSelect,
   });
 
-  return { items: items.slice(0, FEED_PAGE_SIZE), nextCursor: null };
+  const page = rows.slice(0, FEED_PAGE_SIZE);
+  const last = page.at(-1);
+  const nextCursor =
+    rows.length > FEED_PAGE_SIZE && last
+      ? encodeCursor({ v: filters.sort === "newest" ? last.createdAt.toISOString() : last.price, id: last.id })
+      : null;
+
+  return { items: page.map((r) => toCard(r, now)), nextCursor };
 }

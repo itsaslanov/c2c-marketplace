@@ -3,6 +3,11 @@ export function formatPrice(krw: number) {
   return `₩${krw.toLocaleString("en-US")}`;
 }
 
+// Listing price: 0 means the seller gives it away.
+export function formatListingPrice(krw: number) {
+  return krw === 0 ? "Free" : formatPrice(krw);
+}
+
 // Short relative time for cards: "now", "5m", "2h", "3d", "4w", then a date.
 export function formatTimeAgo(date: Date, now: Date = new Date()) {
   const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
