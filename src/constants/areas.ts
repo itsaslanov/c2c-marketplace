@@ -82,3 +82,18 @@ export function areaLabel(city: string, district: string | null) {
 export function shortAreaLabel(city: string, district: string | null) {
   return district ?? getCity(city)?.label ?? city;
 }
+
+/** Feed/search area filter label: "All of Korea" · "Busan" · "Haeundae-gu, Busan" */
+export function areaFilterLabel(city?: string, district?: string) {
+  if (!city) return "All of Korea";
+  return areaLabel(city, district ?? null);
+}
+
+export const AREA_COPY = {
+  title: "Choose an area",
+  allOfKorea: "All of Korea",
+  allOf: (city: string) => `All of ${city}`,
+  searchDistrict: "Search a district",
+  noMatch: "No district matches.",
+  back: "Back",
+} as const;

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Icon } from "@/components/ui/Icon";
 import { CATEGORIES } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
 import { FILTER_COPY, HOME_COPY } from "@/constants/copy";
+import { LocationButton } from "@/components/search/LocationButton";
 import { cn } from "@/lib/cn";
 import { feedHref, type FeedFilters } from "@/lib/listings/filters";
 
@@ -25,9 +25,10 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 const fieldClass = "flex h-11 items-center rounded-sm border border-line bg-card px-3";
 
-export function FilterSidebar({ filters }: { filters: FeedFilters }) {
+/** basePath: "/" (home, D1) or "/search" (D26). */
+export function FilterSidebar({ filters, basePath = "/" }: { filters: FeedFilters; basePath?: string }) {
   const router = useRouter();
-  const go = (next: FeedFilters) => router.push(feedHref(next), { scroll: false });
+  const go = (next: FeedFilters) => router.push(feedHref(next, basePath), { scroll: false });
 
   function toggleCondition(level: ConditionLevel, checked: boolean) {
     const conditions = checked ? [...filters.conditions, level] : filters.conditions.filter((c) => c !== level);
@@ -44,11 +45,7 @@ export function FilterSidebar({ filters }: { filters: FeedFilters }) {
   return (
     <div className="flex flex-col gap-8">
       <Group title={FILTER_COPY.location}>
-        <Link href="/area" className={cn(fieldClass, "gap-2 text-ink hover:border-ink-strong")}>
-          <Icon name="pin" size={18} />
-          <span className="type-body-m flex-1">{HOME_COPY.allLocations}</span>
-          <Icon name="chevron-down" size={18} />
-        </Link>
+        <LocationButton filters={filters} basePath={basePath} variant="field" />
       </Group>
 
       <Group title={FILTER_COPY.category}>
@@ -58,7 +55,7 @@ export function FilterSidebar({ filters }: { filters: FeedFilters }) {
             return (
               <Link
                 key={c.label}
-                href={feedHref({ ...filters, category: c.slug })}
+                href={feedHref({ ...filters, category: c.slug }, basePath)}
                 scroll={false}
                 aria-current={selected ? "true" : undefined}
                 className={cn(

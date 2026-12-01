@@ -47,7 +47,8 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: onboarding /onboarding (M16/D15: photo, name, area, terms consent), settings /me/settings (M18/D17,
   M19 edit name sheet), /me → /me/listings. New users (empty name) are sent to onboarding by `requireUser`.
 - Done: saved items: `Favorite` table, heart on cards + listing page (SaveButton, optimistic), /me/saved (M30/D28/M36).
-- Next: search page, seller profile /users/[id]. Later: Delete account (PIPA).
+- Done: search /search (M31/M32/M34, D26/D27) with ILIKE + pg_trgm, area picker (M37) on home + search.
+- Next: seller profile /users/[id]. Later: Delete account (PIPA).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -153,6 +154,7 @@ src/
   components/
     layout/       app shell: TopNav (desktop), TabBar (mobile), SiteFooter, Wordmark
     home/         home page sections (M1 / D1): header, chips, filter sidebar, sort, feed
+    search/       search box, chip toolbar + filters sheet (M31/M32), area picker (M37), filter summaries
     ui/           Figma Foundations components (Button, Chip, ListingCard, Condition, …)
                   one file per component, named exports; showcase at /dev/ui (dev only)
     dev/          temporary helpers (ScreenPlaceholder), delete when pages are built
@@ -196,10 +198,13 @@ src/
   and "Accept price offers" (`negotiable`, shows "Make offer"). Free listings can't be negotiable.
 - Limits in `src/constants/listings.ts`: title 60, description 2000, price max ₩100,000,000, meet spot 80, 5 photos.
 - Listing statuses: active, reserved, sold. Soft delete (`deletedAt`), never hard delete.
-- **Location** (from Figma M37): city/province → district, `src/constants/areas.ts`. Feed filter "All of Korea" for now.
+- **Location** (from Figma M37): city/province → district, `src/constants/areas.ts`. The area picker (sheet/modal)
+  filters the home feed and search via `?city=&district=` in the URL.
   Listings also have an optional meet-up spot (text). `TODO: decide` radius search / GPS and what Naver Maps shows.
   Never show a seller's exact address.
-- **Search**: `TODO: decide` (Postgres `ILIKE` for v1, full-text later).
+- **Search** (decided): every word must appear in the title or description, case-insensitive (Prisma `contains`
+  + `mode: "insensitive"` → ILIKE '%word%', `%`/`_` escaped), max 5 words, served by pg_trgm GIN indexes.
+  pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).
 - Users have `role` (user/admin) and `status` (active/warned/suspended).
   Warned/suspended users see a status banner; suspended users can't chat or post.
 - Selling requires a linked Kakao account. `TODO: decide` whether buying/chatting also requires it.
@@ -237,6 +242,7 @@ src/
 - Never commit directly to `main`. Branch per feature: `feat/...`, `fix/...`, `chore/...`.
 - Small commits with clear messages (Conventional Commits: `feat: add listing form`).
 - Open a PR, let CodeRabbit review, fix comments, then merge.
+- No AI attribution: never add `Co-Authored-By: Claude …` to commits or "Generated with Claude Code" to PRs.
 
 ## Security (repo is PUBLIC)
 - Never commit `.env` or any key. `.gitignore` must include `.env*` (it does).
