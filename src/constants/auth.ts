@@ -4,6 +4,8 @@ export const EMAIL_CODE = {
   expiresInSeconds: 10 * 60,
   maxAttempts: 5,
   maxSendsPerWindow: 3,
+  /** Local testing only (`npm run dev`): many test accounts share one IP. */
+  devMaxSendsPerWindow: 20,
   sendWindowSeconds: 10 * 60,
   /** "Resend code in 0:24" countdown on the code screen (M15 / D14). */
   resendCooldownSeconds: 30,
