@@ -14,6 +14,7 @@ export const auth = betterAuth({
     additionalFields: {
       role: { type: "string", input: false },
       status: { type: "string", input: false },
+      deletionRequestedAt: { type: "date", required: false, input: false },
     },
   },
 
