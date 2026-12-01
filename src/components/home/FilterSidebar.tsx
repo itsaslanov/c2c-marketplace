@@ -8,7 +8,7 @@ import { CATEGORIES } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
 import { FILTER_COPY, HOME_COPY } from "@/constants/copy";
 import { cn } from "@/lib/cn";
-import { feedHref, type FeedFilters } from "@/lib/listings/feed";
+import { feedHref, type FeedFilters } from "@/lib/listings/filters";
 
 // Figma D1 "filters": 240 wide, gap 32. Each group: Label/M ink-strong title, gap 8.
 // Location select (44, r8) · category list (rows 36, r8, selected = surface) ·

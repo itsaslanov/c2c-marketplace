@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { SORT_OPTIONS, type SortValue } from "@/constants/feed";
-import { feedHref, type FeedFilters } from "@/lib/listings/feed";
+import { feedHref, type FeedFilters } from "@/lib/listings/filters";
 
 // Figma D1 "sort": "Newest first" Label/S ink + chevron-down, gap 6.
 // A native <select> sits invisibly on top, so keyboard and screen readers get a real dropdown.
