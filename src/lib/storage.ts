@@ -43,11 +43,8 @@ export function thumbKeyFor(key: string) {
   return key.replace(/(\.[a-z0-9]+)$/i, "_thumb$1");
 }
 
-/** Public URL for reading an object (the bucket is public-read). */
-export function publicUrl(key: string) {
-  const base = env("NEXT_PUBLIC_STORAGE_PUBLIC_URL").replace(/\/$/, "");
-  return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
-}
+// Public URLs (browser-safe, no secrets) live in ./public-url so client components can build them too.
+export { avatarUrl, publicUrl } from "./public-url";
 
 /**
  * Presigned PUT URL so the browser uploads straight to storage (the file never passes through our server).
@@ -80,11 +77,3 @@ export async function deleteObjects(keys: string[]) {
   await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));
 }
 
-/**
- * User avatars: User.image holds our storage key ("avatars/<userId>/<uuid>.webp") for uploaded photos,
- * or a full https URL for photos from Kakao/Google later. Returns something <Avatar src> can show.
- */
-export function avatarUrl(image: string | null | undefined) {
-  if (!image) return null;
-  return /^https?:\/\//.test(image) ? image : publicUrl(image);
-}
