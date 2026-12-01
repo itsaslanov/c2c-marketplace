@@ -42,7 +42,12 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done (branch feat/listings): Listing + ListingPhoto tables, sell form /listings/new (M4/D4, no photos),
   detail page /listings/[id] (M2/D2), home feed on Prisma with cursor paging, seed data, proxy + admin role check.
 - Done: photo upload (Supabase Storage via S3 API, browser WebP compression, presigned PUT).
-- Next: edit/delete/mark sold (/me/listings), onboarding M16 (name for new users), My page.
+- Done: /me/listings (M25/D22: tabs, mark reserved/sold/active, share, soft delete) + edit page (M28/D25).
+  "Who bought it?" (M26/D23) waits for chat.
+- Done: onboarding /onboarding (M16/D15: photo, name, area, terms consent), settings /me/settings (M18/D17,
+  M19 edit name sheet), /me → /me/listings. New users (empty name) are sent to onboarding by `requireUser`.
+- Done: saved items: `Favorite` table, heart on cards + listing page (SaveButton, optimistic), /me/saved (M30/D28/M36).
+- Next: search page, seller profile /users/[id]. Later: Delete account (PIPA).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -52,7 +57,8 @@ npm run dev            # dev server (Turbopack)
 npm run build          # production build, also type-checks
 npm run lint           # ESLint
 npx prisma migrate dev --name <name>   # create + apply a migration (uses DIRECT_URL)
-npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Prisma 7 no longer does it), then restart `npm run dev`
+npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Prisma 7 no longer does it).
+                       # src/lib/prisma.ts swaps in a fresh client on the next request; restart dev only if it still complains.
 npx prisma studio      # browse the database
 npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
 ```
@@ -109,6 +115,7 @@ BETTER_AUTH_SECRET, BETTER_AUTH_URL
 RESEND_API_KEY, EMAIL_FROM
 STORAGE_ENDPOINT, STORAGE_REGION, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY, STORAGE_BUCKET,
 NEXT_PUBLIC_STORAGE_PUBLIC_URL
+DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal (any email works, e.g. demo-seller@example.com)
 
 # Later
 KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET
@@ -162,7 +169,9 @@ src/
 - When building a page, replace its `ScreenPlaceholder` and follow the screen IDs in `docs/design-map.md`.
 
 ## Data model (overview)
-- `User` (+ Better Auth `Session`, `Account`, `Verification`), with `role`, `status`, avatar, neighborhood.
+- `User` (+ Better Auth `Session`, `Account`, `Verification`), with `role`, `status`, `city` + `district`,
+  `termsAcceptedAt` (consent record). `image` = avatar storage key (`avatars/{userId}/…`) or a full URL
+  (Kakao/Google later); always render it with `avatarUrl(image)` from `src/lib/storage.ts`.
 - `Listing`: seller, title, description, price (Int KRW, 0 = Free), negotiable, condition, category, status,
   city + district, meetSpot (text), `deletedAt`. DB guards: CHECK price >= 0; partial feed indexes skip deleted + sold.
 - `ListingPhoto`: listing, `key` (storage object key only; URLs built with `publicUrl(key)`), `position` 0–4 (CHECK), unique per listing.
@@ -171,7 +180,8 @@ src/
 - Category: fixed list from the design (`src/constants/categories.ts`): furniture, electronics, kitchen,
   clothing, bikes, books. Stored as a slug on Listing, not a table.
 - `ChatRoom` (one per listing + buyer) and `Message`.
-- `Favorite` (user + listing, unique pair).
+- `Favorite`: composite PK (userId, listingId) + index on listingId. Save counts via `_count`; the viewer's saved
+  state per page with `getSavedIds()` (one query per page, never per card). Can't save your own listing.
 - `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).
 - `AdminAction`: audit log of every admin action (admin, action, target, reason, time).
 

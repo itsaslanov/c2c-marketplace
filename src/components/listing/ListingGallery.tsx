@@ -46,7 +46,8 @@ function NoPhoto({ className }: { className?: string }) {
   );
 }
 
-export function ListingGallery({ photos, title }: { photos: string[]; title: string }) {
+/** `saveButton`: the round heart, shown next to Share on the photo. */
+export function ListingGallery({ photos, title, saveButton }: { photos: string[]; title: string; saveButton?: React.ReactNode }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
 
@@ -82,6 +83,7 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
           </button>
           <span className="flex-1" />
           <SharePhotoButton />
+          {saveButton}
         </div>
         <Counter index={index} total={photos.length} />
       </div>
@@ -94,8 +96,9 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
           ) : (
             <NoPhoto className="h-full" />
           )}
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-4 right-4 flex gap-2">
             <SharePhotoButton />
+            {saveButton}
           </div>
           <Counter index={index} total={photos.length} />
         </div>

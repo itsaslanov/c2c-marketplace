@@ -9,10 +9,15 @@ export async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
 
-/** Logged-in user, or redirect to /login and come back to `returnTo` afterwards. */
-export async function requireUser(returnTo: string) {
+/**
+ * Logged-in user, or redirect to /login and come back to `returnTo` afterwards.
+ * Users who haven't finished onboarding (no display name yet) go to /onboarding first,
+ * unless `allowIncomplete` (the onboarding page itself).
+ */
+export async function requireUser(returnTo: string, { allowIncomplete = false }: { allowIncomplete?: boolean } = {}) {
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
+  if (!allowIncomplete && !session.user.name) redirect(`/onboarding?next=${encodeURIComponent(returnTo)}`);
   return session.user;
 }
 

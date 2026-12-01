@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { cardSelect, toCard } from "./feed";
 import type { FeedCard } from "./filters";
+import { getSavedIds } from "@/lib/favorites/queries";
 
 /** One listing for the detail page, or null if it doesn't exist / was deleted. */
 export async function getListing(id: string) {
@@ -21,12 +22,13 @@ export async function getSellerSalesCount(sellerId: string) {
 }
 
 /** "More from Minji": the seller's other visible listings, newest first. */
-export async function getMoreFromSeller(sellerId: string, excludeId: string, now: Date, take = 4): Promise<FeedCard[]> {
+export async function getMoreFromSeller(sellerId: string, excludeId: string, now: Date, viewerId?: string | null, take = 4): Promise<FeedCard[]> {
   const rows = await prisma.listing.findMany({
     where: { sellerId, id: { not: excludeId }, deletedAt: null, status: { not: "sold" } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
     select: cardSelect,
   });
-  return rows.map((r) => toCard(r, now));
+  const savedIds = await getSavedIds(viewerId, rows.map((r) => r.id));
+  return rows.map((r) => toCard(r, now, savedIds, viewerId));
 }

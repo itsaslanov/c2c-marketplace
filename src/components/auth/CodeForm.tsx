@@ -48,14 +48,16 @@ export function CodeForm() {
     setVerifying(true);
     setError(undefined);
     setNotice(undefined);
-    const { error } = await authClient.signIn.emailOtp({ email, otp });
+    const { data, error } = await authClient.signIn.emailOtp({ email, otp });
     if (error) {
       setVerifying(false);
       setCode("");
       return setError(authErrorMessage(error));
     }
     sessionStorage.removeItem(LOGIN_EMAIL_STORAGE_KEY);
-    router.replace(safeReturnTo(new URLSearchParams(search()).get("next")));
+    const next = safeReturnTo(new URLSearchParams(search()).get("next"));
+    // New account (no display name yet) → Finish profile (M16) first, then on to `next`.
+    router.replace(data?.user && !data.user.name ? `/onboarding?next=${encodeURIComponent(next)}` : next);
     router.refresh(); // server components re-render with the new session
   }
 

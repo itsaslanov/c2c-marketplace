@@ -1,0 +1,178 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/Button";
+import { ResponsiveDialog } from "@/components/ui/Dialog";
+import { Icon } from "@/components/ui/Icon";
+import { SettingsRow } from "@/components/ui/SettingsRow";
+import { getCity } from "@/constants/areas";
+import { PROFILE_COPY as T, PROFILE_LIMITS } from "@/constants/profile";
+import { authClient } from "@/lib/auth-client";
+import { updateArea, updateAvatar, updateDisplayName } from "@/lib/profile/actions";
+import { AreaSelects } from "./AreaSelects";
+import { AvatarPicker } from "./AvatarPicker";
+
+// Figma M18 / D17 · Account settings. Body gap 28: photo block · Profile · Account · Preferences · footer actions.
+// Sections: H3 title, 8 space, SettingsRows (14/0 padding, bottom border).
+// Editing: M19 "Edit display name" sheet on mobile, a modal on desktop (D17 edits inline; modal for now).
+// TODO(kakao): "Verification · Linked with Kakao" row. TODO(notifications): Notifications switch. TODO: Delete account.
+
+export type AccountSettingsData = {
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  avatarUrl: string | null;
+  city: string | null;
+  district: string | null;
+};
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col">
+      <h2 className="type-h3 mb-2 text-ink-strong">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const areaText = (city: string | null, district: string | null) => {
+  const c = getCity(city);
+  return c ? (district ? `${c.label} · ${district}` : c.label) : T.noArea;
+};
+
+export function AccountSettings({ data }: { data: AccountSettingsData }) {
+  const router = useRouter();
+  const [dialog, setDialog] = useState<"name" | "area" | null>(null);
+  const [name, setName] = useState(data.name);
+  const [city, setCity] = useState(data.city ?? "");
+  const [district, setDistrict] = useState(data.district ?? "");
+  const [error, setError] = useState<{ message: string; field?: "city" | "district" }>();
+  const [pending, startTransition] = useTransition();
+  // Each open() starts a new editor session; a save only applies its result to the session it began in.
+  const session = useRef(0);
+
+  const open = (which: "name" | "area") => {
+    session.current += 1;
+    setName(data.name);
+    setCity(data.city ?? "");
+    setDistrict(data.district ?? "");
+    setError(undefined);
+    setDialog(which);
+  };
+
+  const save = (fn: () => Promise<{ ok: boolean; error?: string; field?: "city" | "district" }>) => {
+    const started = session.current;
+    startTransition(async () => {
+      const res = await fn();
+      if (started !== session.current) return; // the dialog was closed/reopened meanwhile
+      if (res.ok) setDialog(null);
+      else setError({ message: res.error ?? "", field: res.field });
+    });
+  };
+
+  const editButton = (which: "name" | "area") => (
+    <button type="button" onClick={() => open(which)} className="hover:underline">
+      {T.edit}
+    </button>
+  );
+
+  return (
+    <div className="flex flex-col gap-7">
+      <AvatarPicker currentUrl={data.avatarUrl} size={76} title={T.changePhoto} onUploaded={async (key) => void (await updateAvatar(key))}>
+        <span className="type-h2 truncate text-ink-strong">{data.name}</span>
+      </AvatarPicker>
+
+      <Section title={T.sectionProfile}>
+        <SettingsRow label={T.displayName} value={data.name} action={editButton("name")} />
+        <SettingsRow label={T.area} value={areaText(data.city, data.district)} action={editButton("area")} />
+      </Section>
+
+      <Section title={T.sectionAccount}>
+        <SettingsRow
+          label={T.email}
+          value={data.email}
+          badge={
+            data.emailVerified && (
+              <span className="type-label-s inline-flex items-center gap-1 rounded-pill bg-brand-soft py-0.5 pr-2 pl-1.5 text-brand">
+                <Icon name="check" size={14} />
+                {T.verified}
+              </span>
+            )
+          }
+        />
+      </Section>
+
+      <Section title={T.sectionPreferences}>
+        <SettingsRow label={T.language} value={T.english} action={<span className="type-body-s text-muted">{T.moreSoon}</span>} />
+      </Section>
+
+      <div className="flex flex-col gap-4 pt-2">
+        <button
+          type="button"
+          onClick={async () => {
+            await authClient.signOut();
+            router.push("/");
+            router.refresh();
+          }}
+          className="type-label-m self-start text-ink-strong hover:underline"
+        >
+          {T.logOut}
+        </button>
+      </div>
+
+      {/* M19: "Edit display name" — input with 14/30 counter, hint, Save */}
+      <ResponsiveDialog open={dialog === "name"} onClose={() => setDialog(null)} title={T.editNameTitle}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(() => updateDisplayName(name));
+          }}
+          className="flex flex-col gap-5"
+        >
+          <div className="flex h-[52px] items-center gap-2 rounded-md border border-ink-strong bg-card px-4">
+            <input
+              aria-label={T.displayName}
+              value={name}
+              maxLength={PROFILE_LIMITS.nameMax}
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+              className="type-body-m h-full min-w-0 flex-1 bg-transparent text-ink-strong outline-none"
+            />
+            <span className="type-meta text-muted">
+              {name.length}/{PROFILE_LIMITS.nameMax}
+            </span>
+          </div>
+          {error && <p className="type-body-s -mt-3 text-danger">{error.message}</p>}
+          <p className="type-body-s text-muted">{T.editNameHint}</p>
+          <Button type="submit" fullWidth disabled={pending}>
+            {pending ? T.saving : T.save}
+          </Button>
+        </form>
+      </ResponsiveDialog>
+
+      <ResponsiveDialog open={dialog === "area"} onClose={() => setDialog(null)} title={T.editAreaTitle}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(() => updateArea(city, district || null));
+          }}
+          className="flex flex-col gap-4"
+        >
+          <AreaSelects
+            city={city}
+            district={district}
+            onChange={(c, d) => {
+              setCity(c);
+              setDistrict(d);
+            }}
+            errors={error?.field ? { [error.field]: error.message } : undefined}
+          />
+          <Button type="submit" fullWidth disabled={pending}>
+            {pending ? T.saving : T.save}
+          </Button>
+        </form>
+      </ResponsiveDialog>
+    </div>
+  );
+}

@@ -9,14 +9,16 @@
 - 🏠 **Home page** (M1 / D1): feed with category, condition, price and sort filters
 - 📦 **Listings**: sell form (M4 / D4), detail page (M2 / D2), real data with sample listings (`npx prisma db seed`)
 - 🛡️ **Protection**: logged-out users are sent to `/login`, admin pages need the admin role
+- ✏️ **My listings**: edit, delete, mark reserved / sold / active (`/me/listings`)
+- 👤 **Profile**: onboarding for new users, account settings (photo, name, area), My page
+- ❤️ **Saved items**: heart on cards and listing pages, Saved page with Available / Sold
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🚧 Next up
 
-- ✏️ Edit, delete and mark sold/reserved (`/me/listings`)
-- 👤 My page, account settings, onboarding
-- ❤️ Saved items (likes)
 - 🔍 Search page and area picker
+- 🧑 Seller profile page (`/users/[id]`)
+- 🗑️ Delete account (needed before launch, PIPA)
 
 ## 🔮 Later
 

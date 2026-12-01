@@ -61,8 +61,13 @@ export type FeedCard = {
   title: string;
   price: number;
   condition: ConditionLevel;
-  status: "available" | "reserved";
+  status: "available" | "reserved" | "sold";
   meta: string;
+  /** Save count (the heart). */
   likes: number;
+  /** Has the current viewer saved it? false when logged out. */
+  saved: boolean;
+  /** The viewer's own listing (no heart button). */
+  own: boolean;
   photoUrl: string | null;
 };

@@ -17,7 +17,9 @@ import { LISTING_COPY as T } from "@/constants/listings";
 import { formatListingPrice, formatTimeAgo } from "@/lib/format";
 import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail } from "@/lib/listings/detail";
 import { getSession } from "@/lib/session";
-import { publicUrl } from "@/lib/storage";
+import { prisma } from "@/lib/prisma";
+import { SaveButton } from "@/components/ui/SaveButton";
+import { avatarUrl, publicUrl } from "@/lib/storage";
 
 // Listing detail: Figma M2 (mobile) + D2 (desktop).
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
@@ -44,10 +46,13 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   if (!listing) notFound();
 
   const now = new Date();
-  const [session, salesCount, more] = await Promise.all([
-    getSession(),
+  const session = await getSession();
+  const viewerId = session?.user.id;
+  const [salesCount, more, saveCount, savedByViewer] = await Promise.all([
     getSellerSalesCount(listing.sellerId),
-    getMoreFromSeller(listing.sellerId, listing.id, now),
+    getMoreFromSeller(listing.sellerId, listing.id, now, viewerId),
+    prisma.favorite.count({ where: { listingId: listing.id } }),
+    viewerId ? prisma.favorite.findUnique({ where: { userId_listingId: { userId: viewerId, listingId: listing.id } }, select: { userId: true } }) : null,
   ]);
 
   const isOwner = session?.user.id === listing.sellerId;
@@ -70,7 +75,11 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="lg:page-container lg:flex lg:gap-12 lg:pb-16">
         <div className="lg:w-[55%] lg:max-w-[664px] lg:shrink-0">
-          <ListingGallery photos={listing.photos.map((p) => publicUrl(p.key))} title={listing.title} />
+          <ListingGallery
+            photos={listing.photos.map((p) => publicUrl(p.key))}
+            title={listing.title}
+            saveButton={<SaveButton listingId={listing.id} initialSaved={!!savedByViewer} initialCount={saveCount} variant="round" disabled={isOwner} className="lg:hidden" />}
+          />
         </div>
 
         {/* Body / panel: M2 padding 16/16/32/16, gap 24 */}
@@ -78,7 +87,7 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
           <SellerRow
             href={`/users/${listing.seller.id}`}
             name={listing.seller.name}
-            avatarUrl={listing.seller.image}
+            avatarUrl={avatarUrl(listing.seller.image)}
             reviewCount={0}
             salesCount={salesCount}
             area={getCity(listing.city)?.label ?? listing.city}
@@ -91,11 +100,16 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
           <section className="flex flex-col gap-2">
             <h2 className="type-h3 text-ink-strong">{T.about}</h2>
             <ShowMoreText text={listing.description} />
+            {/* M2 / D2 "stats" (only saves exist so far; chats + views come later) */}
+            <div className="flex items-center gap-3 pt-1">
+              <MetaItem icon="heart">{T.saves(saveCount)}</MetaItem>
+            </div>
           </section>
 
           {/* D2 actions: Chat (Primary L, fill). Mobile has the fixed action bar instead. */}
           <div className="hidden lg:flex">
             <PrimaryAction listingId={listing.id} isOwner={isOwner} className="flex-1" />
+            <SaveButton listingId={listing.id} initialSaved={!!savedByViewer} initialCount={saveCount} variant="box" disabled={isOwner} className="ml-3" />
           </div>
 
           {/* Condition box: surface, radius 12, padding 16, gap 12 (16 desktop) */}
