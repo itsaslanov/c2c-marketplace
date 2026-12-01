@@ -56,3 +56,17 @@ export const PROFILE_COPY = {
     avatar: "The photo didn't finish uploading. Try again.",
   },
 } as const;
+
+// Seller profile page (/users/[id], Figma M13 / D12).
+export const SELLER_PROFILE_COPY = {
+  title: "Profile",
+  back: "Back",
+  memberSince: (year: number) => `Member since ${year}`,
+  sales: (n: number) => (n === 1 ? "1 sale" : `${n} sales`),
+  listingsOf: (firstName: string) => `${firstName}'s listings`,
+  tabListings: "Listings",
+  tabReviews: "Reviews",
+  noListings: "No listings right now.",
+  noReviews: "No reviews yet. Reviews appear after a completed sale.",
+  editProfile: "Edit profile",
+} as const;

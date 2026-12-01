@@ -13,6 +13,8 @@ export type FeedFilters = {
   minPrice?: number;
   maxPrice?: number;
   sort: SortValue;
+  /** Only this seller's listings (seller profile, /users/[id]). */
+  seller?: string;
   /** Area (Figma M37): city slug, optionally one of its districts. Unset = "All of Korea". */
   city?: string;
   district?: string;
@@ -37,9 +39,11 @@ export function parseFeedFilters(params: SearchParams): FeedFilters {
   const q = first(params.q)?.trim().replace(/\s+/g, " ").slice(0, SEARCH_LIMITS.queryMax) || undefined;
   const city = getCity(first(params.city))?.slug;
   const district = first(params.district);
+  const seller = first(params.seller);
 
   return {
     q,
+    seller: seller && /^[A-Za-z0-9_-]{10,64}$/.test(seller) ? seller : undefined,
     city,
     district: city && district && isValidArea(city, district) ? district : undefined,
     category: isCategorySlug(category) ? category : undefined,
@@ -54,6 +58,7 @@ export function parseFeedFilters(params: SearchParams): FeedFilters {
 export function feedQuery(filters: FeedFilters) {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
+  if (filters.seller) params.set("seller", filters.seller);
   if (filters.city) params.set("city", filters.city);
   if (filters.city && filters.district) params.set("district", filters.district);
   if (filters.category) params.set("category", filters.category);
