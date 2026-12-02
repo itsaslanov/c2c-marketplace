@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { REPORT_COPY } from "@/constants/reports";
 import { isBlockedBetween } from "@/lib/safety/blocks";
+import { markChatNotificationRead, notifyChatMessage, notifyOffer, notifyOfferReply } from "@/lib/notifications/notify";
 import { getChatList, getRoomForUser, messageSelect, pollRoom, toChatMessage } from "./queries";
 import type { ChatListItem, ChatMessage, RoomPoll } from "./types";
 
@@ -92,7 +93,9 @@ export async function sendMessage(roomId: string, clientId: string, body: string
   if (!room) return { ok: false, error: E.notFound };
   if (await isBlockedBetween(room.buyerId, room.sellerId)) return { ok: false, error: REPORT_COPY.chatBlocked };
 
-  return { ok: true, message: await insertMessage(room.id, user.id, { kind: "text", body: text, clientId: validClientId(clientId) }) };
+  const message = await insertMessage(room.id, user.id, { kind: "text", body: text, clientId: validClientId(clientId) });
+  await notifyChatMessage(room.id, room.buyerId === user.id ? room.sellerId : room.buyerId, user.id);
+  return { ok: true, message };
 }
 
 /**
@@ -114,12 +117,14 @@ export async function makeOffer(input: {
   if (isFail(user)) return user;
 
   let roomId: string;
+  let otherId: string;
   let isSeller = false;
   if (input.roomId) {
     const room = await getRoomForUser(input.roomId, user.id);
     if (!room || room.listing.deletedAt) return { ok: false, error: E.notFound };
     if (await isBlockedBetween(room.buyerId, room.sellerId)) return { ok: false, error: REPORT_COPY.chatBlocked };
     isSeller = room.sellerId === user.id;
+    otherId = isSeller ? room.buyerId : room.sellerId;
     // Buyers can only offer on "Accept price offers" listings; sellers can always counter.
     if (!isSeller && !room.listing.negotiable) return { ok: false, error: E.notNegotiable };
     roomId = room.id;
@@ -128,11 +133,13 @@ export async function makeOffer(input: {
     if ("error" in opened) return { ok: false, error: opened.error ?? E.generic };
     if (!opened.listing.negotiable) return { ok: false, error: E.notNegotiable };
     roomId = opened.room.id;
+    otherId = opened.listing.sellerId;
   } else {
     return { ok: false, error: E.notFound };
   }
 
   const message = await insertMessage(roomId, user.id, { kind: "offer", body: note, offerAmount: amount, clientId: validClientId(input.clientId) });
+  await notifyOffer(roomId, otherId, user.id, BigInt(message.seq));
   return { ok: true, roomId, message };
 }
 
@@ -155,16 +162,97 @@ export async function respondToOffer(roomId: string, seq: number, decision: "acc
   if (count === 0) return { ok: false, error: E.offerGone };
 
   const updated = await prisma.message.findUniqueOrThrow({ where: { seq: BigInt(seq) }, select: messageSelect });
+  await notifyOfferReply(room.id, updated.senderId, user.id, updated.seq);
   return { ok: true, message: toChatMessage(updated) };
 }
 
-/** Polling: new messages for an open room (after `afterSeq`), plus read receipts. */
-export async function pollRoomAction(roomId: string, afterSeq: number): Promise<({ ok: true } & RoomPoll) | Fail> {
+/** One of MY text messages (not deleted) in a room I'm part of. */
+async function findOwnTextMessage(roomId: string, seq: number, userId: string) {
+  if (!Number.isSafeInteger(seq) || seq < 1) return null;
+  const room = await getRoomForUser(roomId, userId);
+  if (!room) return null;
+  const message = await prisma.message.findFirst({
+    where: { seq: BigInt(seq), roomId: room.id, senderId: userId, kind: "text", deletedAt: null },
+    select: { seq: true, body: true, originalBody: true, createdAt: true },
+  });
+  return message ? { room, message } : null;
+}
+
+/**
+ * Edit my text message (M10 / D9): only in the first CHAT_CONFIG.editMinutes (decided), not after deleting.
+ * The first version is kept in originalBody for reports; the other person sees "Edited · 14:06".
+ */
+export async function editMessage(roomId: string, seq: number, body: string): Promise<{ ok: true; message: ChatMessage } | Fail> {
+  const text = typeof body === "string" ? body.trim() : "";
+  if (!text) return { ok: false, error: E.empty };
+  if (text.length > CHAT_CONFIG.messageMax) return { ok: false, error: E.tooLong };
+
+  const user = await chatUser();
+  if (isFail(user)) return user;
+  const found = await findOwnTextMessage(roomId, seq, user.id);
+  if (!found) return { ok: false, error: E.cantChange };
+  if (await isBlockedBetween(found.room.buyerId, found.room.sellerId)) return { ok: false, error: REPORT_COPY.chatBlocked };
+  const { message } = found;
+  if (Date.now() - message.createdAt.getTime() > CHAT_CONFIG.editMinutes * 60_000) return { ok: false, error: E.editWindow };
+
+  const updated = await prisma.message.update({
+    where: { seq: message.seq },
+    data: text === message.body ? {} : { body: text, editedAt: new Date(), originalBody: message.originalBody ?? message.body },
+    select: messageSelect,
+  });
+  return { ok: true, message: toChatMessage(updated) };
+}
+
+/**
+ * Delete my text message for everyone (M9 / D9), any time. Both sides then see "This message was deleted";
+ * the text stays only in originalBody (for reports) and is never sent to browsers again.
+ * Allowed even while suspended or blocked: removing your own words never harms anyone.
+ */
+export async function deleteMessage(roomId: string, seq: number): Promise<{ ok: true; message: ChatMessage } | Fail> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: E.login };
+  const found = await findOwnTextMessage(roomId, seq, session.user.id);
+  if (!found) return { ok: false, error: E.cantChange };
+  const { message } = found;
+
+  const updated = await prisma.message.update({
+    where: { seq: message.seq },
+    data: { body: "", deletedAt: new Date(), originalBody: message.originalBody ?? message.body },
+    select: messageSelect,
+  });
+  return { ok: true, message: toChatMessage(updated) };
+}
+
+/** D9 details pane: mute / unmute notifications for this chat (my side only). */
+export async function setChatMuted(roomId: string, muted: boolean): Promise<{ ok: true } | Fail> {
+  if (typeof muted !== "boolean") return { ok: false, error: E.generic };
+  const session = await getSession();
+  if (!session) return { ok: false, error: E.login };
+  const room = await getRoomForUser(roomId, session.user.id);
+  if (!room) return { ok: false, error: E.notFound };
+  await prisma.chatRoom.update({
+    where: { id: room.id },
+    data: room.buyerId === session.user.id ? { buyerMuted: muted } : { sellerMuted: muted },
+  });
+  return { ok: true };
+}
+
+
+/**
+ * Polling: new messages for an open room (after `afterSeq`), messages changed since `changedSince`
+ * (the previous poll's serverTime: edits, deletes, offer replies), plus read receipts.
+ * Reading also clears this chat's message notification.
+ */
+export async function pollRoomAction(roomId: string, afterSeq: number, changedSince?: string): Promise<({ ok: true } & RoomPoll) | Fail> {
   const user = await chatUser();
   if (isFail(user)) return user;
   const room = await getRoomForUser(roomId, user.id);
   if (!room) return { ok: false, error: E.notFound };
-  return { ok: true, ...(await pollRoom(room, user.id, Number.isSafeInteger(afterSeq) && afterSeq > 0 ? afterSeq : 0)) };
+  const since = typeof changedSince === "string" ? new Date(changedSince) : null;
+  const validSince = since && !Number.isNaN(since.getTime()) ? since : null;
+  const poll = await pollRoom(room, user.id, Number.isSafeInteger(afterSeq) && afterSeq > 0 ? afterSeq : 0, validSince);
+  await markChatNotificationRead(room.id, user.id);
+  return { ok: true, ...poll };
 }
 
 /** Polling: the chats list. */

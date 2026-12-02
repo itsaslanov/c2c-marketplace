@@ -49,17 +49,19 @@ model User {
   accounts        Account[]
   listings        Listing[]
   favorites       Favorite[]
-  buyingChats     ChatRoom[]    @relation("ChatBuyer")
-  sellingChats    ChatRoom[]    @relation("ChatSeller")
+  buyingChats     ChatRoom[]     @relation("ChatBuyer")
+  sellingChats    ChatRoom[]     @relation("ChatSeller")
   messages        Message[]
-  purchases       Listing[]     @relation("ListingBuyer")
-  reviewsWritten  Review[]      @relation("ReviewAuthor")
-  reviewsReceived Review[]      @relation("ReviewSubject")
-  reportsMade     Report[]      @relation("ReportAuthor")
-  reportsAgainst  Report[]      @relation("ReportedUser")
-  blocking        Block[]       @relation("Blocker")
-  blockedBy       Block[]       @relation("Blocked")
+  purchases       Listing[]      @relation("ListingBuyer")
+  reviewsWritten  Review[]       @relation("ReviewAuthor")
+  reviewsReceived Review[]       @relation("ReviewSubject")
+  reportsMade     Report[]       @relation("ReportAuthor")
+  reportsAgainst  Report[]       @relation("ReportedUser")
+  blocking        Block[]        @relation("Blocker")
+  blockedBy       Block[]        @relation("Blocked")
   adminActions    AdminAction[]
+  notifications   Notification[] @relation("NotificationRecipient")
+  notificationsBy Notification[] @relation("NotificationActor")
 }
 
 // ---------- Listings ----------
@@ -119,11 +121,12 @@ model Listing {
   /// Soft delete: never hard delete listings.
   deletedAt    DateTime?
 
-  photos    ListingPhoto[]
-  favorites Favorite[]
-  chats     ChatRoom[]
-  reviews   Review[]
-  reports   Report[]
+  photos        ListingPhoto[]
+  favorites     Favorite[]
+  chats         ChatRoom[]
+  reviews       Review[]
+  reports       Report[]
+  notifications Notification[]
 
   @@index([sellerId])
   @@index([buyerId])
@@ -238,9 +241,13 @@ model ChatRoom {
   /// Highest Message.seq each side has seen (unread counts + "Read" receipts).
   buyerLastReadSeq  BigInt    @default(0)
   sellerLastReadSeq BigInt    @default(0)
+  /// "Mute notifications" (D9 details pane), per side.
+  buyerMuted        Boolean   @default(false)
+  sellerMuted       Boolean   @default(false)
   createdAt         DateTime  @default(now())
 
-  messages Message[]
+  messages      Message[]
+  notifications Notification[]
 
   @@unique([listingId, buyerId])
   @@index([buyerId, lastMessageAt(sort: Desc)])
@@ -260,23 +267,32 @@ enum OfferStatus {
 
 /// seq always increases, so polling asks for "messages after seq N".
 model Message {
-  seq         BigInt       @id @default(autoincrement())
-  roomId      String
-  room        ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  senderId    String
-  sender      User         @relation(fields: [senderId], references: [id])
-  kind        MessageKind  @default(text)
+  seq          BigInt       @id @default(autoincrement())
+  roomId       String
+  room         ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId     String
+  sender       User         @relation(fields: [senderId], references: [id])
+  kind         MessageKind  @default(text)
   /// Text message, or the optional note on an offer.
-  body        String
+  body         String
   /// Offers only: KRW amount + status.
-  offerAmount Int?
-  offerStatus OfferStatus?
+  offerAmount  Int?
+  offerStatus  OfferStatus?
   /// Id made by the sender's browser for optimistic sending: a retried send can't create a duplicate.
-  clientId    String?
-  createdAt   DateTime     @default(now())
+  clientId     String?
+  /// Text messages only: edited (within CHAT_CONFIG.editMinutes) / deleted ("This message was deleted").
+  editedAt     DateTime?
+  deletedAt    DateTime?
+  /// The text before the first edit or delete. Never sent to browsers: admins see it only when the message
+  /// is reported. Wiped when the sender's account is purged.
+  originalBody String?
+  /// Any change (edit, delete, offer accepted/declined): polling re-sends changed messages after this time.
+  updatedAt    DateTime     @default(now()) @updatedAt
+  createdAt    DateTime     @default(now())
 
   @@unique([senderId, clientId])
   @@index([roomId, seq])
+  @@index([roomId, updatedAt])
 }
 
 // ---------- Reviews (after a deal: buyer and seller review each other) ----------
@@ -306,6 +322,8 @@ model Review {
   createdAt  DateTime   @default(now())
   /// Hidden by an admin (A6): left out of ratings and review lists.
   hiddenAt   DateTime?
+
+  notifications Notification[]
 
   @@unique([listingId, reviewerId])
   @@index([revieweeId, createdAt(sort: Desc)])
@@ -397,4 +415,50 @@ model AdminAction {
 
   @@index([createdAt(sort: Desc)])
   @@index([targetType, targetId])
+}
+
+/// In-app notifications (Figma M33 / D29). Only references are stored, never text: titles and previews are built
+/// when shown, so edits, deletes and renames show up and nothing extra is copied. Read ones older than
+/// NOTIFICATIONS.keepDays are deleted by the daily purge.
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  /// Collapses repeats into one row: "room:<id>" for chat messages (one per chat). Null = always a new row.
+  groupKey   String?
+  /// Who did it (sender, reviewer…). Null for system notifications (warnings, price drops).
+  actorId    String?
+  actor      User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  roomId     String?
+  room       ChatRoom?        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  /// The offer message (offer / offer_reply).
+  messageSeq BigInt?
+  listingId  String?
+  listing    Listing?         @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reviewId   String?
+  review     Review?          @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+  /// Bumped when a collapsed row gets a new event: the list is ordered by it.
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([userId, groupKey])
+  @@index([userId, updatedAt(sort: Desc)])
+  /// Bell badge: count of unread per user.
+  @@index([userId], map: "Notification_unread_idx", where: raw("\"readAt\" IS NULL"))
+  @@index([roomId])
+  @@index([listingId])
+  @@index([reviewId])
+  @@index([actorId])
+}
+
+enum NotificationType {
+  message
+  offer
+  offer_reply
+  review_request
+  review_received
+  price_drop
+  warning
 }

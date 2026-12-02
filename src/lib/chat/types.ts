@@ -10,10 +10,18 @@ export type ChatMessage = {
   offerStatus: "pending" | "accepted" | "declined" | null;
   clientId: string | null;
   createdAt: string;
+  /** Text only: set when edited (within CHAT_CONFIG.editMinutes). */
+  editedAt: string | null;
+  /** "This message was deleted": body is then always "" (the text never leaves the server). */
+  deleted: boolean;
 };
 
 export type RoomPoll = {
   messages: ChatMessage[];
+  /** Server time of this poll: the next poll asks for messages changed since then (edits, deletes, offer replies). */
+  serverTime: string;
+  /** I muted notifications for this chat (D9 details pane). */
+  muted: boolean;
   /** Highest seq the other person has read ("Read 14:06" under my last message). */
   otherLastReadSeq: number;
   listingStatus: "active" | "reserved" | "sold";

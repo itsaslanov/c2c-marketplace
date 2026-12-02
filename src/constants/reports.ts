@@ -17,6 +17,13 @@ export const REPORT_REASONS = {
     { slug: "business_ad", label: "Business ad, not a personal sale" },
     { slug: "other", label: "Something else" },
   ],
+  // One chat message (M9 menu → Report). Slugs shared with "user" so the A2 queue labels them the same.
+  message: [
+    { slug: "scam", label: "Scam or asked to pay outside the app" },
+    { slug: "harassment", label: "Rude, hateful or harassing" },
+    { slug: "spam", label: "Spam or advertising" },
+    { slug: "other", label: "Something else" },
+  ],
 } as const;
 
 export type ReportKind = keyof typeof REPORT_REASONS;
@@ -30,6 +37,8 @@ export const REPORT_LIMITS = { detailsMax: 500 } as const;
 export const REPORT_COPY = {
   reportUser: "Report user",
   reportListing: "Report this listing",
+  reportMessage: "Report message",
+  whyMessage: "What's wrong with this message?",
   reportUserLink: "Report this user",
   whyUser: (name: string) => `Why are you reporting ${name}?`,
   whyListing: "What's wrong with this listing?",

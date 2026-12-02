@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { REVIEW_COPY, REVIEW_LIMITS, isReviewTag } from "@/constants/reviews";
+import { notifyReviewReceived } from "@/lib/notifications/notify";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { getReviewableDeal } from "./queries";
@@ -22,12 +23,15 @@ export async function submitReview(input: { listingId: string; rating: number; t
   if (!deal) return { ok: false, error: REVIEW_COPY.notAllowed };
   if (deal.alreadyReviewed) return { ok: false, error: REVIEW_COPY.already };
 
+  let reviewId: string;
   try {
-    await prisma.review.create({
+    ({ id: reviewId } = await prisma.review.create({
       data: { listingId: deal.listingId, reviewerId: session.user.id, revieweeId: deal.other.id, role: deal.role, rating, tags, body },
-    });
+      select: { id: true },
+    }));
   } catch {
     return { ok: false, error: REVIEW_COPY.already }; // unique (listing, reviewer): a double submit lands here
   }
+  await notifyReviewReceived(reviewId, deal.other.id, session.user.id, deal.listingId);
   redirect(`/users/${deal.other.id}?tab=reviews`);
 }
