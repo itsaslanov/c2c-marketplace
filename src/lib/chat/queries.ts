@@ -45,6 +45,7 @@ export async function getRoomForUser(roomId: string, userId: string) {
           price: true,
           negotiable: true,
           status: true,
+          buyerId: true,
           deletedAt: true,
           photos: { where: { position: 0 }, take: 1, select: { key: true } },
         },
@@ -95,14 +96,20 @@ export async function pollRoom(room: RoomForUser, userId: string, afterSeq: numb
     });
   }
 
+  const reviewed = await prisma.review.findUnique({
+    where: { listingId_reviewerId: { listingId: room.listingId, reviewerId: userId } },
+    select: { id: true },
+  });
   const fresh = await prisma.chatRoom.findUnique({
     where: { id: room.id },
-    select: { buyerLastReadSeq: true, sellerLastReadSeq: true, listing: { select: { status: true } } },
+    select: { buyerLastReadSeq: true, sellerLastReadSeq: true, listing: { select: { status: true, buyerId: true } } },
   });
   return {
     messages: rows.map(toChatMessage),
     otherLastReadSeq: Number((isBuyer ? fresh?.sellerLastReadSeq : fresh?.buyerLastReadSeq) ?? 0),
     listingStatus: fresh?.listing.status ?? room.listing.status,
+    dealDone: (fresh?.listing.status ?? room.listing.status) === "sold" && (fresh?.listing.buyerId ?? room.listing.buyerId) === room.buyerId,
+    reviewedByMe: !!reviewed,
   };
 }
 

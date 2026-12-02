@@ -17,6 +17,7 @@ import { LISTING_COPY as T } from "@/constants/listings";
 import { formatListingPrice, formatTimeAgo } from "@/lib/format";
 import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail } from "@/lib/listings/detail";
 import { getSession } from "@/lib/session";
+import { getRatingSummary } from "@/lib/reviews/queries";
 import { prisma } from "@/lib/prisma";
 import { SaveButton } from "@/components/ui/SaveButton";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
@@ -50,11 +51,12 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   const now = new Date();
   const session = await getSession();
   const viewerId = session?.user.id;
-  const [salesCount, more, saveCount, savedByViewer] = await Promise.all([
+  const [salesCount, more, saveCount, savedByViewer, sellerRating] = await Promise.all([
     getSellerSalesCount(listing.sellerId),
     getMoreFromSeller(listing.sellerId, listing.id, now, viewerId),
     prisma.favorite.count({ where: { listingId: listing.id } }),
     viewerId ? prisma.favorite.findUnique({ where: { userId_listingId: { userId: viewerId, listingId: listing.id } }, select: { userId: true } }) : null,
+    getRatingSummary(listing.sellerId),
   ]);
 
   const isOwner = session?.user.id === listing.sellerId;
@@ -90,7 +92,8 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
             href={`/users/${listing.seller.id}`}
             name={listing.seller.name}
             avatarUrl={avatarUrl(listing.seller.image)}
-            reviewCount={0}
+            rating={sellerRating.average}
+            reviewCount={sellerRating.count}
             salesCount={salesCount}
             area={getCity(listing.city)?.label ?? listing.city}
           />

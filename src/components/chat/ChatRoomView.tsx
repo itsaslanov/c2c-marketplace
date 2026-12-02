@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
+import { WhoBoughtItSheet } from "@/components/listing/WhoBoughtItSheet";
+import { DEAL_COPY as DEAL } from "@/constants/listings";
 import { Icon } from "@/components/ui/Icon";
 import { CHAT_CONFIG, CHAT_COPY as T } from "@/constants/chat";
 import { usePolling } from "@/hooks/usePolling";
@@ -29,7 +31,7 @@ export type RoomViewProps = {
   roomId: string;
   meId: string;
   isSeller: boolean;
-  other: { name: string; avatarUrl: string | null; sub: string };
+  other: { id: string; name: string; avatarUrl: string | null; sub: string };
   listing: { id: string; title: string; price: number; thumbUrl: string | null; negotiable: boolean; sellerName: string; available: boolean };
   initial: RoomPoll;
 };
@@ -59,6 +61,9 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
   const [pending, setPending] = useState<Pending[]>([]);
   const [otherRead, setOtherRead] = useState(initial.otherLastReadSeq);
   const [listingStatus, setListingStatusState] = useState(initial.listingStatus);
+  const [dealDone, setDealDone] = useState(initial.dealDone);
+  const [reviewedByMe, setReviewedByMe] = useState(initial.reviewedByMe);
+  const [whoBought, setWhoBought] = useState(false);
   const [text, setText] = useState("");
   const [offerOpen, setOfferOpen] = useState<"offer" | "counter" | null>(null);
   const [actionError, setActionError] = useState<string>();
@@ -81,6 +86,8 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
       setMessages((cur) => merge(cur, res.messages));
       setOtherRead(res.otherLastReadSeq);
       setListingStatusState(res.listingStatus);
+      setDealDone(res.dealDone);
+      setReviewedByMe(res.reviewedByMe);
       setNow(Date.now());
       return gotNew;
     },
@@ -172,13 +179,40 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
             {T.reserveButton}
           </Button>
         )}
-        {listing.available && isSeller && listingStatus === "reserved" && <span className="type-label-s text-brand">{T.reserved}</span>}
+        {listing.available && isSeller && listingStatus === "reserved" && (
+          // Reserved for this buyer → "Mark as sold" opens "Who bought it?" with them preselected (M26).
+          <Button variant="secondary" size="m" disabled={busy} onClick={() => setWhoBought(true)}>
+            {DEAL.markSold}
+          </Button>
+        )}
+        {listingStatus === "sold" && <span className="type-label-m text-muted">{DEAL.sold}</span>}
         {listing.available && !isSeller && listing.negotiable && listingStatus !== "sold" && (
           <Button variant="secondary" size="m" onClick={() => setOfferOpen("offer")}>
             {T.offerButton}
           </Button>
         )}
       </div>
+
+      {/* M27 "deal done": cond/new-bg, padding 14/16, gap 10 — check + title (Label/M cond/new-ink), Body/S, Leave a review */}
+      {dealDone && (
+        <div className="flex shrink-0 flex-col gap-2.5 bg-cond-new-bg px-4 py-3.5">
+          <div className="flex items-center gap-2 text-cond-new-ink">
+            <Icon name="check" size={18} />
+            <span className="type-label-m">{isSeller ? DEAL.dealDoneSeller(other.name) : DEAL.dealDoneBuyer(other.name)}</span>
+          </div>
+          <p className="type-body-s text-ink">{DEAL.howDidItGo}</p>
+          {reviewedByMe ? (
+            <span className="type-label-s flex items-center gap-1 text-cond-new-ink">
+              <Icon name="check" size={14} />
+              {DEAL.reviewed}
+            </span>
+          ) : (
+            <Link href={`/reviews/new?listing=${listing.id}`} className={buttonStyles({ size: "m", className: "self-start" })}>
+              {DEAL.leaveReview}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto">
@@ -246,6 +280,20 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
         </form>
       ) : (
         <p className="type-body-s shrink-0 border-t border-line bg-card px-4 py-4 text-center text-muted">{T.listingGone}</p>
+      )}
+
+      {isSeller && (
+        <WhoBoughtItSheet
+          key={String(whoBought)}
+          open={whoBought}
+          onClose={() => setWhoBought(false)}
+          listingId={listing.id}
+          preselectBuyerId={other.id}
+          onSold={() => {
+            setListingStatusState("sold");
+            pollNow();
+          }}
+        />
       )}
 
       <OfferSheet
