@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountStatusBanner } from "@/components/safety/AccountStatusBanner";
+import { LEGAL_COPY } from "@/constants/legal/types";
 import { AccountSettings } from "@/components/profile/AccountSettings";
 import { Icon } from "@/components/ui/Icon";
 import { PROFILE_COPY as T } from "@/constants/profile";
@@ -77,6 +78,14 @@ async function Settings() {
               blockedUsers: blocked.map((b) => ({ id: b.id, name: b.name, avatarUrl: avatarUrl(b.image) })),
             }}
           />
+          {/* Legal pages (the desktop footer has them too; mobile has no footer). */}
+          <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-5">
+            {([["/terms", LEGAL_COPY.terms], ["/privacy", LEGAL_COPY.privacy], ["/rules", LEGAL_COPY.rules]] as const).map(([href, label]) => (
+              <Link key={href} href={href} className="type-body-s text-muted hover:text-ink">
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </>
