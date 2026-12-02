@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SavedSkeleton } from "@/components/loading/skeletons";
 import { feedGridClass } from "@/components/home/grid";
 import { buttonStyles } from "@/components/ui/Button";
 import { chipStyles } from "@/components/ui/Chip";
@@ -18,7 +19,7 @@ export const metadata = { title: "Saved" };
 // Header "Saved" (H1) · filter chips Available / Sold (gap 8) · grid (gap 12 mobile / 24 desktop).
 export default function SavedPage({ searchParams }: PageProps<"/me/saved">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SavedSkeleton />}>
       <Saved searchParams={searchParams} />
     </Suspense>
   );

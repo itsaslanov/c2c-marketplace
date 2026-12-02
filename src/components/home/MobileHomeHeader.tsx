@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { Icon } from "@/components/ui/Icon";
@@ -19,7 +20,7 @@ export function MobileHomeHeader() {
         <h1 className="type-h1 text-ink-strong">{HOME_COPY.mobileHeadline}</h1>
 
         {/* search field: 52 high, pill, padding 0/6/0/16, gap 12 */}
-        <form action="/search" role="search" className="flex h-[52px] items-center gap-3 rounded-pill border border-line bg-card pr-1.5 pl-4 focus-within:border-ink-strong">
+        <Form action="/search" role="search" className="flex h-[52px] items-center gap-3 rounded-pill border border-line bg-card pr-1.5 pl-4 focus-within:border-ink-strong">
           <Icon name="search" size={20} className="text-ink" />
           <input
             name="q"
@@ -31,7 +32,7 @@ export function MobileHomeHeader() {
           <Link href="/search" className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-surface text-ink">
             <Icon name="sliders" size={20} label="Filters" />
           </Link>
-        </form>
+        </Form>
         {/* The location row (area picker) depends on the URL, so it renders in HomeFeed (inside Suspense). */}
       </div>
     </div>

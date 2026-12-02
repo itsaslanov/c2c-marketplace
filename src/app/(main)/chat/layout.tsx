@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChatListSkeleton } from "@/components/loading/skeletons";
 import { ChatListView } from "@/components/chat/ChatListView";
 import { getChatList } from "@/lib/chat/queries";
 import { requireUser } from "@/lib/session";
@@ -10,7 +11,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     <div className="lg:page-container lg:py-6">
       <div className="lg:flex lg:h-[calc(100dvh-72px-48px)] lg:overflow-hidden lg:rounded-lg lg:border lg:border-line lg:bg-card">
         <aside className="hidden w-[360px] shrink-0 overflow-y-auto border-r border-line lg:block">
-          <Suspense fallback={null}>
+          <Suspense fallback={<ChatListSkeleton variant="sidebar" />}>
             <ConversationsPane />
           </Suspense>
         </aside>

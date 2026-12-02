@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { MyListingsSkeleton } from "@/components/loading/skeletons";
 import { MyListingRow } from "@/components/me/MyListingRow";
 import { ProfileSummary } from "@/components/me/ProfileSummary";
 import { buttonStyles } from "@/components/ui/Button";
@@ -20,7 +21,7 @@ export const metadata = { title: "My listings" };
 // Desktop: 320 profile card + listings card (padding 32, radius 20, gap 20: H1 + Sell button, tabs, rows).
 export default function MyListingsPage({ searchParams }: PageProps<"/me/listings">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<MyListingsSkeleton />}>
       <MyListings searchParams={searchParams} />
     </Suspense>
   );

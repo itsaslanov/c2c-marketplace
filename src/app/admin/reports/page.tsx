@@ -97,7 +97,7 @@ function Thumb({ photoKey, size }: { photoKey: string | null; size: 48 | 96 }) {
   return (
     <div className="relative shrink-0 overflow-hidden rounded-sm bg-surface" style={{ width: size, height: size }}>
       {photoKey ? (
-        <Image src={publicUrl(thumbKeyFor(photoKey))} alt="" fill sizes={`${size}px`} className="object-cover" />
+        <Image unoptimized src={publicUrl(thumbKeyFor(photoKey))} alt="" fill sizes={`${size}px`} className="object-cover" />
       ) : (
         <Icon name="tag" size={20} className="absolute inset-0 m-auto text-muted" />
       )}

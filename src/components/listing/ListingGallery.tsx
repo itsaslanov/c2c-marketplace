@@ -70,7 +70,7 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
           <div onScroll={onScroll} className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto">
             {photos.map((src, i) => (
               <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
-                <Image src={src} alt={i === 0 ? title : ""} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
+                <Image unoptimized src={src} alt={i === 0 ? title : ""} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
               </div>
             ))}
           </div>
@@ -92,7 +92,7 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
       <div className="hidden flex-col gap-4 lg:flex">
         <div className="relative aspect-[664/560] overflow-hidden rounded-[16px]">
           {photos.length > 0 ? (
-            <Image src={photos[index]} alt={title} fill sizes="664px" preload className="object-cover" />
+            <Image unoptimized src={photos[index]} alt={title} fill sizes="664px" preload className="object-cover" />
           ) : (
             <NoPhoto className="h-full" />
           )}
@@ -113,7 +113,7 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
                 aria-current={i === index}
                 className={cn("relative aspect-[154/116] w-[154px] overflow-hidden rounded-md border-2", i === index ? "border-brand" : "border-transparent")}
               >
-                <Image src={src} alt="" fill sizes="154px" className="object-cover" />
+                <Image unoptimized src={src} alt="" fill sizes="154px" className="object-cover" />
               </button>
             ))}
           </div>

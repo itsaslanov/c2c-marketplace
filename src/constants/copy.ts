@@ -46,3 +46,6 @@ export const SEARCH_COPY = {
   clearFilters: "Clear filters",
   goodOrBetter: "Good or better",
 } as const;
+
+/** Screen-reader text for loading placeholders (skeletons). */
+export const LOADING_COPY = { label: "Loading…" } as const;
