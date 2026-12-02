@@ -77,9 +77,10 @@ export const PRIVACY: LegalDoc = {
           list: [
             "Supabase Inc.: hosts our database and photo storage. Servers in Tokyo, Japan. Everything listed in section 2, kept for as long as described in section 7.",
             "Resend, Inc.: sends login-code emails. Servers in the United States. Your email address and the code, for delivering the email.",
+            "Vercel Inc.: hosts the website and runs our server code. Servers in Tokyo, Japan, with pages delivered from the location nearest to you. Your IP address and the pages you request, for delivering them and in short-lived server logs.",
           ],
         },
-        "Using these providers means your information is transferred outside Korea over the internet while you use the service. You can refuse by not signing up, but we can't run the service without them. When we choose a hosting provider for the public launch, we'll add it here.",
+        "Using these providers means your information is transferred outside Korea over the internet while you use the service. You can refuse by not signing up, but we can't run the service without them.",
         "We may also share information when the law requires it, for example with a court order or a police request made under Korean law.",
       ],
     },
