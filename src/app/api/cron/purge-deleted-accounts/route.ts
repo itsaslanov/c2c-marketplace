@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
-import { purgeExpiredAccounts } from "@/lib/account/deletion";
+import { purgeExpiredAccounts, purgeExpiredRecords } from "@/lib/account/deletion";
 
-// Wipes accounts whose 30-day deletion grace period has ended. Runs daily from Vercel Cron (vercel.json,
+// Wipes accounts whose 30-day deletion grace period has ended, and expired sessions / login codes / counters. Runs daily from Vercel Cron (vercel.json,
 // 18:00 UTC = 03:00 Korea time), which sends "Authorization: Bearer <CRON_SECRET>" when CRON_SECRET is set.
 // The daily database hit also keeps the Supabase Free project from pausing after a week without traffic.
 // Without CRON_SECRET configured, every request is refused.
@@ -17,5 +17,6 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response("Unauthorized", { status: 401 });
   const purged = await purgeExpiredAccounts();
-  return Response.json({ purged });
+  const expired = await purgeExpiredRecords();
+  return Response.json({ purged, expired });
 }

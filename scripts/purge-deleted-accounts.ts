@@ -1,10 +1,16 @@
-// Manual run of the account purge (same code the cron route uses): `npm run purge:deleted`
+// Manual run of the daily purge (same code the cron route uses): `npm run purge:deleted`
 import "dotenv/config";
-import { purgeExpiredAccounts } from "@/lib/account/deletion";
+import { purgeExpiredAccounts, purgeExpiredRecords } from "@/lib/account/deletion";
 import { prisma } from "@/lib/prisma";
 
-purgeExpiredAccounts()
-  .then((n) => console.log(`Purged ${n} account(s) past the deletion grace period.`))
+async function main() {
+  const n = await purgeExpiredAccounts();
+  console.log(`Purged ${n} account(s) past the deletion grace period.`);
+  const e = await purgeExpiredRecords();
+  console.log(`Deleted ${e.sessions} expired session(s), ${e.codes} expired login code(s), ${e.counters} old limit counter(s).`);
+}
+
+main()
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;
