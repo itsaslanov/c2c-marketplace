@@ -8,7 +8,10 @@ import { AccountSettings } from "@/components/profile/AccountSettings";
 import { Icon } from "@/components/ui/Icon";
 import { PROFILE_COPY as T } from "@/constants/profile";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { kakaoRequiredToSell } from "@/lib/social-providers";
+import { formatTimeAgo } from "@/lib/format";
+import { describeUserAgent, isMobileUserAgent } from "@/lib/user-agent";
+import { getSession, requireUser } from "@/lib/session";
 import { avatarUrl } from "@/lib/storage";
 import { getMyBlockedUsers } from "@/lib/safety/blocks";
 
@@ -28,11 +31,30 @@ export default function SettingsPage() {
 async function Settings() {
   const user = await requireUser("/me/settings");
   await connection(); // "suspended for N days" depends on the current time
-  const blocked = await getMyBlockedUsers(user.id);
+  const now = new Date();
+  const [blocked, current, sessions] = await Promise.all([
+    getMyBlockedUsers(user.id),
+    getSession(),
+    prisma.session.findMany({
+      where: { userId: user.id, expiresAt: { gt: now } },
+      select: { id: true, userAgent: true, createdAt: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
-    select: { name: true, email: true, emailVerified: true, image: true, city: true, district: true },
+    select: {
+      name: true,
+      email: true,
+      emailVerified: true,
+      image: true,
+      city: true,
+      district: true,
+      accounts: { where: { providerId: "kakao" }, select: { id: true } },
+    },
   });
+  // Verification row: hidden until Kakao login is set up on this deployment.
+  const kakao = profile.accounts.length > 0 ? "linked" : kakaoRequiredToSell() ? "unlinked" : "off";
 
   return (
     <>
@@ -65,7 +87,7 @@ async function Settings() {
           <AccountStatusBanner
             status={user.status}
             suspendedUntil={user.suspendedUntil ? new Date(user.suspendedUntil) : null}
-            now={new Date()}
+            now={now}
             className="mb-7"
           />
           <AccountSettings
@@ -73,6 +95,18 @@ async function Settings() {
               name: profile.name,
               email: profile.email,
               emailVerified: profile.emailVerified,
+              kakao,
+              // Logged-in devices: this one first. Only ids + display text reach the browser (never tokens or IPs).
+              devices: sessions
+                .map((s) => ({
+                  id: s.id,
+                  label: describeUserAgent(s.userAgent),
+                  mobile: isMobileUserAgent(s.userAgent),
+                  current: s.id === current?.session.id,
+                  lastActive: formatTimeAgo(s.updatedAt, now),
+                  signedIn: s.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Seoul" }),
+                }))
+                .sort((a, b) => Number(b.current) - Number(a.current)),
               avatarUrl: avatarUrl(profile.image),
               city: profile.city,
               district: profile.district,

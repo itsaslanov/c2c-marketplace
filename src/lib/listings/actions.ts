@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ListingStatus } from "@/generated/prisma/client";
+import { canSell } from "@/lib/account/kakao";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { deleteObjects, objectExists, thumbKeyFor } from "@/lib/storage";
@@ -13,6 +14,7 @@ import { ownsPhotoKey } from "./photo-keys";
 // Listing writes. Order (CLAUDE.md): validate input → check session + user status (+ ownership) → write.
 
 const SUSPENDED = "Your account is suspended, so you can't change listings.";
+const LINK_KAKAO_TO_SELL = "Link your Kakao account to start selling (Settings → Verification).";
 
 /** Every photo needs BOTH files in storage: the full image and its thumbnail (cards show the thumbnail). */
 async function photosUploaded(keys: string[]) {
@@ -43,11 +45,11 @@ export async function createListing(_prev: ListingFormState, data: FormData): Pr
   if (session.user.status === "suspended") return { message: SUSPENDED, values };
 
   const userId = session.user.id;
+  // Selling requires a linked Kakao account (the sell page shows "Link Kakao" first; this is the real check).
+  if (!(await canSell(userId))) return { message: LINK_KAKAO_TO_SELL, values };
   if (!input.photoKeys.every((k) => ownsPhotoKey(userId, k)) || !(await photosUploaded(input.photoKeys))) {
     return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
   }
-  // TODO(kakao): selling requires a linked Kakao account (CLAUDE.md) — enforce once Kakao login exists.
-
   const { photoKeys, ...fields } = input;
   const listing = await prisma.listing.create({
     data: { ...fields, sellerId: userId, photos: { create: photoKeys.map((key, position) => ({ key, position })) } },

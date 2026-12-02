@@ -1,3 +1,4 @@
+import { isKakaoVerified } from "@/lib/account/kakao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -27,7 +28,7 @@ import { hasBlocked } from "@/lib/safety/blocks";
 // Seller profile: Figma M13 (mobile) + D12 (desktop).
 // Mobile: header (back + "Profile" H3) · seller row (avatar 48, name Label/M, meta Body/S) · tabs · grid.
 // Desktop: profile card (360, padding 24, radius 16, gap 24) + listings (H2 "<Name>'s listings", tabs, grid gap 24).
-// TODO(kakao): verified icon + "Verified member".
+// Kakao verified: verified icon next to the name (M13), "Verified member" in the D12 trust row.
 export default function SellerProfilePage({ params, searchParams }: PageProps<"/users/[id]">) {
   return (
     <Suspense fallback={<SellerProfileSkeleton />}>
@@ -53,7 +54,11 @@ async function SellerProfile({
   // They blocked me → profile hidden. I blocked them → profile shows "You blocked…" + Unblock (feed hides their listings).
   const [theyBlockedMe, iBlockedThem] = viewerId && viewerId !== profile.id ? await Promise.all([hasBlocked(profile.id, viewerId), hasBlocked(viewerId, profile.id)]) : [false, false];
   if (theyBlockedMe) notFound();
-  const [summary, reviews] = await Promise.all([getReviewSummary(profile.id), tab === "reviews" ? getReviewsFor(profile.id) : Promise.resolve([])]);
+  const [summary, reviews, verified] = await Promise.all([
+    getReviewSummary(profile.id),
+    tab === "reviews" ? getReviewsFor(profile.id) : Promise.resolve([]),
+    isKakaoVerified(profile.id),
+  ]);
   const ratingText = summary.count > 0 ? `★ ${(summary.average ?? 0).toFixed(1)} (${REVIEW_COPY.count(summary.count)})` : undefined;
 
   const filters: FeedFilters = { seller: profile.id, conditions: [], sort: "newest" };
@@ -86,17 +91,31 @@ async function SellerProfile({
               <Avatar size={72} src={avatarUrl(profile.image)} />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5 lg:items-center lg:gap-2">
-              <h2 className="type-label-m truncate text-ink-strong lg:type-h3">{profile.name}</h2>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <h2 className="type-label-m truncate text-ink-strong lg:type-h3">{profile.name}</h2>
+                {verified && <Icon name="verified" size={16} className="shrink-0 text-brand lg:hidden" label={T.verifiedLabel} />}
+              </span>
               {/* Mobile meta: "18 sales · Seoul · Member since 2025". Desktop: "Member since 2025 · Seoul". */}
               <p className="type-body-s text-muted lg:hidden">{[ratingText, T.sales(profile.salesCount), cityLabel, since].filter(Boolean).join(" · ")}</p>
               <p className="type-body-s hidden text-muted lg:block">{[since, cityLabel].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
 
-          {/* D12 "trust" row */}
-          <div className="hidden items-center justify-center gap-1.5 text-ink lg:flex">
-            <Icon name="bag" size={18} />
-            <span className="type-body-s">{T.sales(profile.salesCount)}</span>
+          {/* D12 "trust" row (gap 12): sales (bag + Body/S, gap 6) · 1×16 divider · "Verified member" (shield-check) */}
+          <div className="hidden items-center justify-center gap-3 text-ink lg:flex">
+            <span className="flex items-center gap-1.5">
+              <Icon name="bag" size={18} />
+              <span className="type-body-s">{T.sales(profile.salesCount)}</span>
+            </span>
+            {verified && (
+              <>
+                <span className="h-4 w-px bg-line" aria-hidden="true" />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="shield-check" size={18} />
+                  <span className="type-body-s">{T.verifiedMember}</span>
+                </span>
+              </>
+            )}
           </div>
 
           {/* D12 "score": divider, then 4.9 (Display/L) + stars + "23 reviews" */}

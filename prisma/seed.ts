@@ -56,8 +56,8 @@ async function uploadSamplePhotos(names: string[]) {
 async function main() {
   const seller = await prisma.user.upsert({
     where: { email: DEMO_SELLER.email },
-    update: { name: DEMO_SELLER.name },
-    create: { ...DEMO_SELLER, emailVerified: true },
+    update: { name: DEMO_SELLER.name, termsAcceptedAt: new Date() },
+    create: { ...DEMO_SELLER, emailVerified: true, termsAcceptedAt: new Date() },
   });
 
   const photoKeys = await uploadSamplePhotos(LISTINGS.map((l) => l.photo));

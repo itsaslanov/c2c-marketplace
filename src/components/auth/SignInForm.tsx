@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SocialButton } from "@/components/ui/SocialButton";
 import { siteConfig } from "@/config/site";
-import { AUTH_COPY as T, LOGIN_EMAIL_STORAGE_KEY } from "@/constants/auth";
+import { AUTH_COPY as T, LOGIN_EMAIL_STORAGE_KEY, type SocialProvider } from "@/constants/auth";
 import { authClient } from "@/lib/auth-client";
 import { safeReturnTo } from "@/lib/return-to";
-import { authErrorMessage } from "./auth-errors";
+import { authErrorMessage, socialErrorMessage } from "./auth-errors";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 
 // Figma M14 / D13 · Sign in. Content column gap 20:
@@ -17,12 +17,38 @@ import { LegalLinks } from "@/components/legal/LegalLinks";
 // "Continue with email" (Primary L) · terms (Meta muted).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function SignInForm() {
+// ?error=<code> after a failed Kakao / Google round trip. Read without a hydration mismatch (server: none).
+const noopSubscribe = () => () => {};
+const readSocialError = () => new URLSearchParams(window.location.search).get("error");
+
+/** `providers`: the social logins whose keys are set (src/lib/social-providers.ts); the others stay disabled. */
+export function SignInForm({ providers }: { providers: SocialProvider[] }) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
+  const [redirecting, setRedirecting] = useState<SocialProvider>();
+  const [socialError, setSocialError] = useState<string>();
+  const callbackError = useSyncExternalStore(noopSubscribe, readSocialError, () => null);
+  const socialMessage = socialError ?? (callbackError ? socialErrorMessage(callbackError) : undefined);
+
+  async function onSocial(provider: SocialProvider) {
+    const next = safeReturnTo(new URLSearchParams(window.location.search).get("next"));
+    setRedirecting(provider);
+    setSocialError(undefined);
+    // Leaves for Kakao / Google; they send the user back to `callbackURL` (or onboarding if the account is new).
+    const { error } = await authClient.signIn.social({
+      provider,
+      callbackURL: next,
+      newUserCallbackURL: `/onboarding?next=${encodeURIComponent(next)}`,
+      errorCallbackURL: `/login?next=${encodeURIComponent(next)}`,
+    });
+    if (error) {
+      setRedirecting(undefined);
+      setSocialError(authErrorMessage(error, T.socialErrors.generic));
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,10 +89,27 @@ export function SignInForm() {
         <p className="type-body-m text-muted">{T.intro}</p>
       </div>
 
-      {/* Kakao + Google come after test mode (CLAUDE.md). Shown as in the design, disabled for now. */}
-      <SocialButton provider="kakao" disabled title={T.socialSoon} />
-      <SocialButton provider="google" disabled title={T.socialSoon} />
-      <p className="type-meta -mt-3 text-muted">{T.socialSoon}</p>
+      {/* A provider without keys stays visible but disabled, as in the design. */}
+      {(["kakao", "google"] as const).map((provider) => {
+        const on = providers.includes(provider);
+        return (
+          <SocialButton
+            key={provider}
+            provider={provider}
+            disabled={!on || redirecting !== undefined}
+            title={on ? undefined : T.socialOff}
+            onClick={() => onSocial(provider)}
+          >
+            {redirecting === provider ? T.redirecting : undefined}
+          </SocialButton>
+        );
+      })}
+      {providers.length < 2 && <p className="type-meta -mt-3 text-muted">{T.socialSoon}</p>}
+      {socialMessage && (
+        <p role="alert" className="type-body-s -mt-2 text-danger">
+          {socialMessage}
+        </p>
+      )}
 
       <div className="flex items-center gap-3" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />

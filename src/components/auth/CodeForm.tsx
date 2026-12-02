@@ -58,10 +58,12 @@ export function CodeForm() {
     const { data } = result;
     sessionStorage.removeItem(LOGIN_EMAIL_STORAGE_KEY);
     const next = safeReturnTo(new URLSearchParams(search()).get("next"));
-    // Scheduled for deletion → restore screen. New account (no display name yet) → Finish profile (M16).
-    const user = data?.user as { name?: string; deletionRequestedAt?: string | Date | null } | undefined;
+    // Scheduled for deletion → restore screen. Onboarding not finished (no name or terms not accepted) → M16.
+    const user = data?.user as
+      | { name?: string; termsAcceptedAt?: string | Date | null; deletionRequestedAt?: string | Date | null }
+      | undefined;
     if (user?.deletionRequestedAt) router.replace("/account/restore");
-    else router.replace(user && !user.name ? `/onboarding?next=${encodeURIComponent(next)}` : next);
+    else router.replace(user && !(user.name && user.termsAcceptedAt) ? `/onboarding?next=${encodeURIComponent(next)}` : next);
     router.refresh(); // server components re-render with the new session
   }
 

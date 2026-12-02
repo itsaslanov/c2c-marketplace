@@ -1,3 +1,4 @@
+import { isKakaoVerified } from "@/lib/account/kakao";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -32,11 +33,12 @@ async function MyListings({ searchParams }: { searchParams: Promise<Record<strin
   const tab = parseMyListingTab((await searchParams).tab);
   await connection(); // "2h" times use the current time
 
-  const [counts, listings, profile, rating] = await Promise.all([
+  const [counts, listings, profile, rating, verified] = await Promise.all([
     getMyListingCounts(user.id),
     getMyListings(user.id, tab, new Date()),
     prisma.user.findUnique({ where: { id: user.id }, select: { name: true, image: true } }),
     getRatingSummary(user.id),
+    isKakaoVerified(user.id),
   ]);
 
   return (
@@ -50,7 +52,7 @@ async function MyListings({ searchParams }: { searchParams: Promise<Record<strin
       </header>
 
       <div className="flex flex-col gap-5 px-6 pt-3 pb-3 lg:page-container lg:flex-row lg:items-start lg:gap-8 lg:pt-10 lg:pb-24">
-        <ProfileSummary userId={user.id} name={profile?.name ?? ""} image={avatarUrl(profile?.image)} soldCount={counts.sold} rating={rating} className="lg:w-80 lg:shrink-0" />
+        <ProfileSummary userId={user.id} name={profile?.name ?? ""} image={avatarUrl(profile?.image)} verified={verified} soldCount={counts.sold} rating={rating} className="lg:w-80 lg:shrink-0" />
 
         <section className="flex min-w-0 flex-1 flex-col gap-5 lg:rounded-lg lg:border lg:border-line lg:bg-card lg:p-8">
           <div className="flex items-center justify-between">

@@ -12,7 +12,8 @@ const providers: Record<Provider, { label: string; className: string; logo: Reac
 
 type SocialButtonProps = React.ComponentProps<"button"> & { provider: Provider };
 
-export function SocialButton({ provider, className, type = "button", ...props }: SocialButtonProps) {
+/** `children` replaces the label (e.g. "Link with Kakao", "Opening…"); the logo stays. */
+export function SocialButton({ provider, className, type = "button", children, ...props }: SocialButtonProps) {
   const p = providers[provider];
   return (
     <button
@@ -27,7 +28,7 @@ export function SocialButton({ provider, className, type = "button", ...props }:
       {...props}
     >
       {p.logo}
-      {p.label}
+      {children ?? p.label}
     </button>
   );
 }
