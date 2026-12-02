@@ -10,6 +10,7 @@ import { AUTH_COPY as T, LOGIN_EMAIL_STORAGE_KEY } from "@/constants/auth";
 import { authClient } from "@/lib/auth-client";
 import { safeReturnTo } from "@/lib/return-to";
 import { authErrorMessage } from "./auth-errors";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 // Figma M14 / D13 · Sign in. Content column gap 20:
 // wordmark (H2) · heading (H1 + Body/M muted, gap 8) · Kakao · Google · "or" divider · Email field ·
@@ -94,7 +95,9 @@ export function SignInForm() {
         </Button>
       </form>
 
-      <p className="type-meta text-muted">{T.terms}</p>
+      <p className="type-meta text-muted">
+        <LegalLinks text={T.terms} />
+      </p>
     </>
   );
 }

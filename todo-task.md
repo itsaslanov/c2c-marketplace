@@ -20,17 +20,19 @@
 - 🚩 **Reports + blocking**: report listings / users, block from profile or chat, Blocked users in settings
 - 🧑‍💼 **Admin**: dashboard, reports queue, listings, users + user detail (warn / suspend / ban / lift), reviews (swap +
   abusive-word flags), audit log, auto-hide after 3 reports, warned / suspended banners for users
+- 📄 **Terms, Privacy, Community rules** (draft): linked from login, onboarding, footer, settings, banners
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🎯 Next session
 
-1. 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA). Then add "Appeal this decision" +
-   "Community rules" links to the warned / suspended banners (M21–M23).
+1. 🚀 **Hosting and deploy** (see below).
 
 ## 🚧 Next up
 
 - 🚀 **Hosting and deploy**: Vercel (Seoul region), real domain, verified Resend domain (emails to everyone),
-  daily schedule for the deleted-accounts purge (`CRON_SECRET`).
+  daily schedule for the deleted-accounts purge (`CRON_SECRET`). Then add the hosting provider to the Privacy Policy.
+- 📄 **Legal before launch**: contact email in `siteConfig.legal`, lawyer review of Terms / Privacy / Rules
+  (incl. how long transaction records must be kept), then turn off the draft notice.
 
 ## 🔮 Later
 

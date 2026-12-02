@@ -64,7 +64,10 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done (phase 2): Dashboard A1 (KPIs today vs same day last week, Korea time; 30-day chart; needs attention; recent
   actions), Listings A3 (filters + Hide/Unhide), Reviews A6 (flags: possible review swap, abusive words; Hide/Unhide),
   warned/suspended banner in settings (M21/M22), "You can't chat right now" sheet + chat composer note (M23).
-- Next: see todo-task.md (Terms/Privacy, deploy).
+- Done (draft, branch feat/legal): /terms, /privacy, /rules (Community rules: prohibited items, safety tips, enforcement).
+  Texts are data in `src/constants/legal/`; operator, contact email, minimum age (14) in `siteConfig.legal`.
+  Linked from login, onboarding consent, desktop footer, settings and the warned / suspended banners.
+- Next: see todo-task.md (deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -299,7 +302,10 @@ src/
 - `/api/cron/purge-deleted-accounts` needs `Authorization: Bearer $CRON_SECRET`; schedule it daily at deploy time.
 - `TODO: decide` with a lawyer before launch: whether Korean e-commerce law requires keeping some transaction
   records longer than 30 days.
-- Need Terms of Service + Privacy Policy pages before launch.
+- Terms / Privacy / Community rules exist as a draft (`siteConfig.legal.draft` shows a notice). Before launch: set
+  `siteConfig.legal.contactEmail` (enables "Appeal this decision"), lawyer review, then `draft: false`.
+  Keep `src/constants/legal/privacy.ts` in sync with the code: a new table/field with personal data, a new service
+  provider (e.g. hosting, Kakao/Google login, Naver Maps) or a changed retention rule must be added there.
 - Location: store neighborhood-level only unless the user agrees to more.
 
 ## Free-tier limits to keep in mind
