@@ -1,3 +1,4 @@
+import { NOTIFICATIONS } from "@/constants/notifications";
 import { ACCOUNT_DELETION } from "@/constants/profile";
 import { prisma } from "@/lib/prisma";
 import { deletePrefix } from "@/lib/storage";
@@ -51,6 +52,9 @@ export async function purgeUser(userId: string) {
       data: { title: "Deleted listing", description: "", meetSpot: null, deletedAt: now },
     }),
     prisma.favorite.deleteMany({ where: { userId } }),
+    // Messages stay for the other person, but the kept originals of edited / deleted ones go (Privacy Policy).
+    prisma.message.updateMany({ where: { senderId: userId, originalBody: { not: null } }, data: { originalBody: null } }),
+    prisma.notification.deleteMany({ where: { userId } }),
     // Audit log rows about this user keep the action, not the name (Privacy Policy section 7).
     prisma.adminAction.updateMany({ where: { targetType: "user", targetId: userId }, data: { targetLabel: "Deleted user" } }),
     prisma.session.deleteMany({ where: { userId } }),
@@ -90,10 +94,13 @@ export async function purgeExpiredAccounts(now = new Date()) {
  */
 export async function purgeExpiredRecords(now = new Date()) {
   const dayAgoMs = BigInt(now.getTime() - 24 * 60 * 60 * 1000);
-  const [sessions, codes, counters] = await prisma.$transaction([
+  const oldNotifications = new Date(now.getTime() - NOTIFICATIONS.keepDays * 24 * 60 * 60 * 1000);
+  const [sessions, codes, counters, notifications] = await prisma.$transaction([
     prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: dayAgoMs } } }),
+    // Read notifications older than NOTIFICATIONS.keepDays (unread ones stay until seen).
+    prisma.notification.deleteMany({ where: { readAt: { not: null }, updatedAt: { lt: oldNotifications } } }),
   ]);
-  return { sessions: sessions.count, codes: codes.count, counters: counters.count };
+  return { sessions: sessions.count, codes: codes.count, counters: counters.count, notifications: notifications.count };
 }

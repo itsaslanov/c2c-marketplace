@@ -335,3 +335,21 @@ export function AdminShellSkeleton() {
     </SkeletonRegion>
   );
 }
+
+/** Notifications (M33 page): group label + rows (circle 40 + two lines). */
+export function NotificationsSkeleton() {
+  return (
+    <SkeletonRegion className="flex flex-col gap-4 px-5 pt-2 lg:px-0">
+      <Skeleton className="h-3 w-12" />
+      {range(6).map((i) => (
+        <div key={i} className="flex gap-3 py-3">
+          <Skeleton className="size-10 shrink-0 rounded-full" />
+          <div className="flex flex-1 flex-col gap-1.5 pt-1">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </div>
+      ))}
+    </SkeletonRegion>
+  );
+}

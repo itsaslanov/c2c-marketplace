@@ -154,6 +154,21 @@ async function Detail({ type, targetId, backHref, now }: { type: "listing" | "us
         ))}
       </div>
 
+      {t.messages.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="type-h3 text-ink-strong">{T.reportedMessages}</h3>
+          {t.messages.map((m) => (
+            <div key={m.seq} className="flex flex-col gap-1 rounded-md border border-line px-3.5 py-3">
+              <p className="type-body-m whitespace-pre-wrap break-words text-ink-strong">“{m.text}”</p>
+              <p className="type-meta text-muted">
+                {formatTimeAgo(m.at, now)} ago
+                {m.deleted ? ` · ${T.messageDeleted}` : m.current !== undefined && m.current !== null ? ` · ${T.messageEditedTo(m.current)}` : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <h3 className="type-h3 text-ink-strong">{T.reporterNotes}</h3>
         {t.notes.length === 0 ? (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { HOME_COPY } from "@/constants/copy";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NavAvatar } from "./NavAvatar";
 import { Wordmark } from "./Wordmark";
 
@@ -33,6 +34,8 @@ export function TopNav() {
           <Link href="/chat" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface">
             <Icon name="chat" label="Chats" />
           </Link>
+          {/* D29: bell opens the notifications dropdown */}
+          <NotificationBell variant="dropdown" />
           <Link href="/listings/new" className={buttonStyles({ size: "m", className: "w-[120px]" })}>
             Sell an item
           </Link>
