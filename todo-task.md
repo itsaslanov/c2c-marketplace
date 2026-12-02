@@ -34,20 +34,24 @@
   (mute, block, report); edits / deletes / offer replies now reach the other person without a reload
 - 🔔 **Notifications**: bell with unread badge, M33 page, D29 dropdown: messages, offers, offer replies, review
   requests, reviews, price drops on saved items, warnings
+- 🗺️ **Naver Maps** (code): meet-up place search + map in the sell form, map preview on listings, "Use my current
+  location" (area only, never stored). Turns on when the keys are set (`docs/naver-maps-setup.md`)
 
 ## 🎯 Next session
 
 
 
 ## 🔮 Later
-- 🗺️ Naver Maps for meet-up spots, "Use my current location"
 - 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), top-nav search keeps your words
 
-1. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
+1. 🔑 Create the Naver Cloud apps (`docs/naver-maps-setup.md`), put the keys in `.env` + Vercel, test the map.
+2. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
 
 - 🔎 **Legal follow-ups**: individual seller verification for disputes (E-Commerce Act Art. 20(2), Kakao link helps),
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
-  Communications Secrets Protection Act applies. Get a real lawyer's review before monetizing.
+  Communications Secrets Protection Act applies. Location Information Act (위치정보법): "Use my current location"
+  sends device position once (not stored); check whether a location-based service report (위치기반서비스사업 신고)
+  is needed, or remove the button. Get a real lawyer's review before monetizing.
 
 ## 🧭 Daily routine
 

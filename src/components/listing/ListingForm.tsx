@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { StatusBanner } from "@/components/ui/StatusBanner";
+import { MeetSpotPicker } from "./MeetSpotPicker";
 import { PhotoPicker, type PhotoItem } from "./PhotoPicker";
 import { Switch } from "@/components/ui/Switch";
 import { CITIES, getCity } from "@/constants/areas";
@@ -61,9 +62,11 @@ type ListingFormProps = {
   initial?: Record<string, string>;
   /** Edit mode: photos already on the listing. */
   initialPhotos?: PhotoItem[];
+  /** Which Naver features are set up (keys present): map + current location, and place search. */
+  maps?: { map: boolean; search: boolean };
 };
 
-export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingFormProps) {
+export function ListingForm({ listingId, initial, initialPhotos = [], maps = { map: false, search: false } }: ListingFormProps) {
   const isEdit = !!listingId;
   const [state, action, pending] = useActionState<ListingFormState, FormData>(
     isEdit ? updateListing.bind(null, listingId) : createListing,
@@ -78,6 +81,7 @@ export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingF
   const [price, setPrice] = useState(v.price ?? "");
   const [condition, setCondition] = useState<ConditionLevel | "">((v.condition as ConditionLevel) ?? "");
   const [city, setCity] = useState(v.city ?? "");
+  const [district, setDistrict] = useState(v.district ?? "");
   const districts = getCity(city)?.districts ?? [];
   // Photos live here (outside the keyed <form>) so uploads survive a failed submit.
   const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
@@ -198,7 +202,10 @@ export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingF
                 id="city"
                 name="city"
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => {
+                  setCity(e.target.value);
+                  setDistrict("");
+                }}
                 className={cn(fieldClass, "appearance-none pr-10", err("city") ? "border-danger" : "border-line")}
               >
                 <option value="" disabled>
@@ -220,8 +227,8 @@ export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingF
                 <select
                   id="district"
                   name="district"
-                  key={city}
-                  defaultValue={v.city === city ? v.district ?? "" : ""}
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
                   className={cn(fieldClass, "appearance-none pr-10", err("district") ? "border-danger" : "border-line")}
                 >
                   <option value="" disabled>
@@ -238,19 +245,21 @@ export function ListingForm({ listingId, initial, initialPhotos = [] }: ListingF
             </Field>
           )}
 
-          <Field label={T.meetSpot} htmlFor="meetSpot" error={err("meetSpot")}>
-            <div className={cn(fieldClass, "flex items-center gap-2 focus-within:border-ink-strong", err("meetSpot") ? "border-danger" : "border-line")}>
-              <Icon name="search" size={20} className="text-muted" />
-              <input
-                id="meetSpot"
-                name="meetSpot"
-                defaultValue={v.meetSpot}
-                maxLength={LISTING_LIMITS.meetSpotMax}
-                placeholder={T.meetSpotPlaceholder}
-                className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
-              />
-            </div>
-          </Field>
+          <MeetSpotPicker
+            initial={{
+              meetSpot: v.meetSpot ?? "",
+              lat: v.meetLat ? Number(v.meetLat) : null,
+              lng: v.meetLng ? Number(v.meetLng) : null,
+            }}
+            mapOn={maps.map}
+            searchOn={maps.search}
+            fieldClass={fieldClass}
+            error={err("meetSpot")}
+            onArea={(c, d) => {
+              setCity(c);
+              setDistrict(d ?? "");
+            }}
+          />
 
           <p className="type-body-s text-muted">{T.privacy}</p>
         </section>

@@ -81,8 +81,11 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
   any time, report message), editing bar (M10), desktop chat details pane (D9, xl+: person card, stay safe, mute,
   block, report). In-app notifications (M33 page, D29 dropdown, bell badge polling): message (one per chat), offer,
   offer reply, review request, review received, price drop on saved items, warning. `src/lib/notifications/`.
+- Done (branch feat/naver-maps): Naver Maps for the meet-up spot: place search + map with pin in the sell/edit form
+  (`MeetSpotPicker`), static map preview + bigger map / "Open in Naver Map" on the listing page, "Use my current location"
+  in the form and the area picker (city + district only). `src/lib/maps/`, setup `docs/naver-maps-setup.md`.
 - Next: see todo-task.md.
-- After test mode: map.
+- After test mode: see todo-task.md.
   Keep this list updated as work is finished.
 
 ## Commands
@@ -112,7 +115,7 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 | Auth | Better Auth: Kakao, Google, email 6-digit code (`emailOTP` plugin). No passwords. |
 | Email codes | Resend |
 | Photos | Supabase Storage via its S3 API (`@aws-sdk/client-s3`, presigned PUT from the browser), all in `src/lib/storage.ts`. Switch to Cloudflare R2 later by changing only `.env`. DB stores only the object key. |
-| Map | Naver Maps |
+| Map | Naver Maps (NCP): JS v3 loader with `ncpKeyId` (public key id) in the browser, static map via the referer-checked `raster-cors` URL, Reverse Geocoding + NAVER API HUB local search on the server with the secret keys (`src/lib/maps/naver.ts`). |
 | Chat | Polling for v1 (decided): `usePolling` hook (pauses when the tab is hidden, backs off 3s → 30s while idle), optimistic sends with `clientId`, incremental fetch by `Message.seq` plus messages changed since the previous poll's `serverTime` (`Message.updatedAt`: edits, deletes, offer replies). Can move to real-time later without schema changes. |
 | Validation | `TODO: decide` (suggested: Zod, validated on the server for every input) |
 | Hosting | Vercel, functions region `hnd1` Tokyo (next to the DB; set in `vercel.json`). Production deploys from `main`, other branches get previews. |
@@ -157,9 +160,8 @@ CRON_SECRET (deploy: protects the purge route)
 DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal (any email works, e.g. demo-seller@example.com)
 
 KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   # optional: each provider is on when both are set
-
-# Later
-NEXT_PUBLIC_NAVER_MAP_CLIENT_ID
+NEXT_PUBLIC_NAVER_MAP_CLIENT_ID, NAVER_MAP_CLIENT_SECRET          # optional: map + current location
+NAVER_SEARCH_CLIENT_ID, NAVER_SEARCH_CLIENT_SECRET                # optional: meet-up place search (NAVER API HUB)
 ```
 Only `NEXT_PUBLIC_*` values may reach the browser.
 
@@ -262,8 +264,11 @@ src/
 - Listing statuses: active, reserved, sold. Soft delete (`deletedAt`), never hard delete.
 - **Location** (from Figma M37): city/province → district, `src/constants/areas.ts`. The area picker (sheet/modal)
   filters the home feed and search via `?city=&district=` in the URL.
-  Listings also have an optional meet-up spot (text). `TODO: decide` radius search / GPS and what Naver Maps shows.
-  Never show a seller's exact address.
+  Listings also have an optional meet-up spot: text, plus `meetLat`/`meetLng` only when picked from place search
+  (a public place; CHECK: both or neither, inside Korea). Decided: Naver Maps shows only the meet-up spot (no map
+  browsing, no radius search; the area filter stays city/district). "Use my current location" = browser GPS once →
+  `locateArea` → Naver reverse geocoding → city + district; the coordinates are never stored or logged.
+  Korean region names → our slugs: `src/constants/areas-ko.ts`. Never show a seller's exact address.
 - **Search** (decided): every word must appear in the title or description, case-insensitive (Prisma `contains`
   + `mode: "insensitive"` → ILIKE '%word%', `%`/`_` escaped), max 5 words, served by pg_trgm GIN indexes.
   pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).

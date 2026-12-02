@@ -4,12 +4,16 @@ import { useState } from "react";
 import { ResponsiveDialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { AREA_COPY as T, CITIES, getCity } from "@/constants/areas";
+import { MAP_COPY } from "@/constants/maps";
 import { cn } from "@/lib/cn";
+import { locateArea } from "@/lib/maps/actions";
+import { NAVER_MAP_KEY_ID, getBrowserPosition } from "@/lib/maps/public";
 
 // Figma M37 · Area picker sheet (modal on desktop): padding 24/24/32/24, gap 14.
 // Step 1: "All of Korea" + cities. Step 2 (head: back + city name H2): search field (44, surface, radius 12),
 // "All of <city>" + districts. Rows: padding 14/0, gap 10, bottom border; selected = Label/M ink-strong + check.
-// TODO(location): "Use my current location" once GPS/location rules are decided (CLAUDE.md).
+// "Use my current location" (pin + Label/M brand, above the list): browser GPS once → city + district via Naver reverse
+// geocoding; the coordinates are never stored (decided). Shown only when Naver Maps is set up.
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -34,17 +38,45 @@ export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
   // Which city's districts are shown (step 2); null = city list (step 1).
   const [browsing, setBrowsing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string>();
   const current = getCity(browsing);
 
   const close = () => {
     setBrowsing(null);
     setQuery("");
+    setLocateError(undefined);
     onClose();
   };
   const choose = (c?: string, d?: string) => {
     onSelect(c, d);
     close();
   };
+
+  async function useLocation() {
+    setLocating(true);
+    setLocateError(undefined);
+    try {
+      const pos = await getBrowserPosition();
+      const res = await locateArea(pos.lat, pos.lng);
+      if (res.ok) choose(res.city, res.district ?? undefined);
+      else setLocateError(res.error);
+    } catch (e) {
+      setLocateError(e instanceof Error && e.message === "denied" ? MAP_COPY.errors.denied : MAP_COPY.errors.unavailable);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  const locationButton = NAVER_MAP_KEY_ID ? (
+    <div className="flex flex-col gap-1">
+      <button type="button" disabled={locating} onClick={useLocation} className="type-label-m flex items-center gap-2 self-start py-1 text-brand hover:underline disabled:opacity-60">
+        <Icon name="pin" size={18} />
+        {locating ? MAP_COPY.locating : MAP_COPY.useLocation}
+      </button>
+      {locateError && <p className="type-body-s text-muted">{locateError}</p>}
+    </div>
+  ) : null;
 
   const districts = (current?.districts ?? []).filter((d) => d.toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -65,6 +97,7 @@ export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
               className="type-body-m h-full min-w-0 flex-1 bg-transparent text-ink-strong outline-none placeholder:text-muted"
             />
           </label>
+          {locationButton}
           <ul className="max-h-[50vh] overflow-y-auto">
             {!query && <Row label={T.allOf(current.label)} selected={city === current.slug && !district} onClick={() => choose(current.slug)} />}
             {districts.map((d) => (
@@ -74,18 +107,21 @@ export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
           </ul>
         </div>
       ) : (
-        <ul className="max-h-[60vh] overflow-y-auto">
-          <Row label={T.allOfKorea} selected={!city} onClick={() => choose()} />
-          {CITIES.map((c) => (
-            <Row
-              key={c.slug}
-              label={c.label}
-              selected={city === c.slug && c.districts.length === 0}
-              chevron={c.districts.length > 0}
-              onClick={() => (c.districts.length > 0 ? setBrowsing(c.slug) : choose(c.slug))}
-            />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-3.5">
+          {locationButton}
+          <ul className="max-h-[60vh] overflow-y-auto">
+            <Row label={T.allOfKorea} selected={!city} onClick={() => choose()} />
+            {CITIES.map((c) => (
+              <Row
+                key={c.slug}
+                label={c.label}
+                selected={city === c.slug && c.districts.length === 0}
+                chevron={c.districts.length > 0}
+                onClick={() => (c.districts.length > 0 ? setBrowsing(c.slug) : choose(c.slug))}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </ResponsiveDialog>
   );
