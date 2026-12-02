@@ -56,6 +56,8 @@ export function ListingCard({
       <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-surface">
         {photoUrl ? (
           <Image
+            // Storage photos are already small WebP thumbnails (compressed in the browser): serve as-is.
+            unoptimized
             src={photoUrl}
             alt=""
             fill
