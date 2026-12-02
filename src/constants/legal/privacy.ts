@@ -1,30 +1,39 @@
 import { siteConfig } from "@/config/site";
 import { EMAIL_CODE } from "@/constants/auth";
+import { MODERATION } from "@/constants/admin";
 import { ACCOUNT_DELETION } from "@/constants/profile";
 import { CONTACT, CONTACT_SENTENCE, type LegalDoc } from "./types";
 
-// Keep this in sync with what the code really stores (prisma/schema.prisma) and deletes (src/lib/account/deletion.ts).
+// Keep this in sync with what the code really stores (prisma/schema.prisma), deletes (src/lib/account/deletion.ts)
+// and which outside services it uses. Structure follows PIPA Art. 30 (privacy policy contents) and Art. 28-8
+// (overseas transfer): items, purposes, retention, destruction, outsourcing, transfers abroad, rights, officer,
+// automated decisions, cookies, safety measures, remedies, changes.
 const N = siteConfig.name;
 const L = siteConfig.legal;
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy Policy",
-  intro: `This policy explains what personal information ${N} collects, why, who else handles it, how long we keep it and what you can do about it. It follows the Korean Personal Information Protection Act (PIPA).`,
+  intro: `This policy explains what personal information ${N} collects, why, who else handles it, how long we keep it and what you can do about it. It follows the Korean Personal Information Protection Act (PIPA) and its Enforcement Decree.`,
   sections: [
     {
       id: "who",
       title: "1. Who is responsible",
-      blocks: [`${N} is run by ${L.operator}, who is also the privacy officer (개인정보 보호책임자). ${CONTACT_SENTENCE} for anything about your personal information.`],
+      blocks: [
+        `${N} is run by ${L.operator}, who decides how your information is used and is also the privacy officer (개인정보 보호책임자).`,
+        { list: [`Privacy officer: ${L.operator}`, `Contact: ${L.contactEmail || "to be added before launch"}`] },
+        `${CONTACT_SENTENCE} for anything about your personal information, including requests, questions and complaints.`,
+      ],
     },
     {
       id: "collect",
-      title: "2. What we collect",
+      title: "2. What we collect and how",
       blocks: [
-        "When you sign up and use your account:",
+        "When you sign up and set up your account (you type these in):",
         {
           list: [
-            `Email address: to sign you in with a ${EMAIL_CODE.length}-digit code and to contact you about your account.`,
-            "Display name, an optional profile photo, and your area (city and district).",
+            `Required: email address, to sign you in with a ${EMAIL_CODE.length}-digit code and to contact you about your account.`,
+            "Required: display name and your area (city and district), shown on your profile and listings.",
+            "Optional: a profile photo.",
             "The time you accepted the Terms and this policy.",
           ],
         },
@@ -32,62 +41,67 @@ export const PRIVACY: LegalDoc = {
         {
           list: [
             "Listings: title, description, price, condition, category, photos, area and an optional meet-up spot that you type.",
-            "Chat messages and price offers, items you save, reviews you give and receive, people you block, and reports you send or that are made about you.",
-            "Moderation records: warnings, suspensions and hidden content, with the reason.",
+            "Chat messages and price offers, items you save, reviews you give and receive, who you marked as the buyer of a sold item, people you block, and reports you send or that are made about you.",
+            "Moderation records: warnings, suspensions, bans and hidden content, with the reason.",
           ],
         },
         "Automatically, to keep you signed in and protect the service:",
         {
           list: [
             "Your IP address, browser type (user agent) and sign-in times, stored with your login session.",
-            "Short-lived counters per IP address to limit how many login codes can be sent.",
+            "Short-lived counters per IP address and per email address (stored scrambled) that limit how many login codes can be sent.",
+            "Basic server logs of page requests (IP address, page, time), kept by our hosting provider for a short time.",
           ],
         },
-        "We don't collect your phone number, real-name or ID verification, exact address, GPS location or payment details, and we don't use advertising or analytics trackers.",
+        "We don't collect your phone number, resident registration number, ID or real-name verification, exact address, device location (GPS), or payment details, and we don't use advertising or analytics trackers. We don't ask for sensitive information (such as health or beliefs); please don't put it in listings or chats.",
       ],
     },
     {
       id: "why",
-      title: "3. Why we use it",
+      title: "3. Why we use it, and on what legal basis",
       blocks: [
         {
           list: [
-            "To run the service: sign-in, listings, search by area, chats, offers, saves and reviews.",
-            "To keep people safe: handle reports, block users, prevent scams, spam and abuse, and enforce the Terms.",
-            "To answer you when you contact us, and to meet legal obligations.",
+            "To provide the service you signed up for: sign-in, listings, search by area, chats, offers, saves and reviews. Legal basis: necessary to perform our agreement with you (PIPA Art. 15(1)(4)).",
+            "To keep people safe: handle reports, block users, prevent scams, spam and abuse, limit login attempts and enforce the Terms. Legal basis: our and other users' clearly legitimate interest in a safe service (PIPA Art. 15(1)(6)), and our agreement with you.",
+            "To answer you when you contact us, and to meet legal obligations, such as lawful requests from authorities (PIPA Art. 15(1)(2)).",
           ],
         },
-        "We use this information because it is needed to provide the service you signed up for, and with the consent you give when you create your account.",
+        "We don't use your information for advertising or marketing, and we don't send marketing emails. We only use it for the purposes above; if that ever changes, we'll ask for your consent first.",
       ],
     },
     {
       id: "public",
       title: "4. What other people can see",
       blocks: [
-        "Anyone can see your display name, profile photo, area (city and district), the year you joined, your listings, and reviews and ratings about you.",
+        "Anyone can see your display name, profile photo, area (city and district), the year you joined, your listings, your number of sales, and reviews and ratings about you.",
         "The person you chat with sees your messages and offers. Your email address is never shown to other users, and we never show your exact address.",
       ],
     },
     {
-      id: "sharing",
-      title: "5. Who else handles it",
+      id: "third-parties",
+      title: "5. Sharing with third parties",
       blocks: [
-        "We don't sell or rent your information, and we don't share it for advertising. We use these service providers to run the service; they may only use it to do that work for us:",
-        {
-          list: [
-            "Supabase Inc.: hosts our database and photo storage. Servers in Tokyo, Japan. Everything listed in section 2, kept for as long as described in section 7.",
-            "Resend, Inc.: sends login-code emails. Servers in the United States. Your email address and the code, for delivering the email.",
-            "Vercel Inc.: hosts the website and runs our server code. Servers in Tokyo, Japan, with pages delivered from the location nearest to you. Your IP address and the pages you request, for delivering them and in short-lived server logs.",
-          ],
-        },
-        "Using these providers means your information is transferred outside Korea over the internet while you use the service. You can refuse by not signing up, but we can't run the service without them.",
-        "We may also share information when the law requires it, for example with a court order or a police request made under Korean law.",
+        "We don't sell, rent or give your personal information to third parties for their own use.",
+        "The only exception is when the law requires it, for example a court order, a warrant or another request made under Korean law. We check that such a request is lawful and share only what it requires.",
       ],
     },
     {
-      id: "cookies",
-      title: "6. Cookies",
-      blocks: ["We use one cookie that keeps you signed in. It is needed for the service to work. We don't use advertising or analytics cookies."],
+      id: "providers",
+      title: "6. Service providers and transfers abroad",
+      blocks: [
+        "We use these companies to run the service (처리위탁). They may only use your information to do that work for us, under their contracts with us, and must keep it secure:",
+        {
+          list: [
+            "Supabase Pte. Ltd.: database and photo storage. Servers in Tokyo, Japan. All the information in section 2, kept as described in section 7. Contact: privacy@supabase.com.",
+            "Vercel Inc.: website hosting and our server code. Servers in Tokyo, Japan, with pages delivered from the location nearest to you. Your IP address and the pages you request, in short-lived server logs. Contact: privacy@vercel.com.",
+            "Plus Five Five, Inc. (Resend): sends login-code emails. Servers in Japan and the United States. Your email address and the code, kept only as long as needed to deliver the email and keep delivery records. Contact: support@resend.com.",
+          ],
+        },
+        "These servers are outside Korea, so your information is transferred abroad (국외 이전). How: over encrypted internet connections, each time you use the service (for example when you sign in, post or chat). We rely on PIPA Art. 28-8(1)(3): the transfer is needed to provide the service you signed up for, and we tell you about it in this policy. The providers keep the information only as long as described in section 7, or until our contract with them ends.",
+        "You can refuse the transfer by not creating an account, or by deleting it. We can't run the service without these providers, so you then won't be able to use it.",
+        "If we add or change a provider, we'll update this section before the change.",
+      ],
     },
     {
       id: "retention",
@@ -98,46 +112,93 @@ export const PRIVACY: LegalDoc = {
             "Your account information: until you delete your account.",
             `Login codes: they expire after ${EMAIL_CODE.expiresInSeconds / 60} minutes and are stored only in scrambled (hashed) form.`,
             "Sign-in sessions (with IP address and browser type): until you log out or the session expires after 7 days without use.",
+            "Login-code limit counters: a few minutes, until the limit window ends.",
           ],
         },
         `When you delete your account, it is hidden and you are logged out everywhere straight away. You can restore it by logging in within ${ACCOUNT_DELETION.graceDays} days. After that we permanently delete your name, email address, profile photo, area, your listings' text and photos, your saved items and your logins.`,
-        "Some things stay, without your name, so other people's records still make sense: messages you sent in chats (shown as from a deleted user), reviews you wrote, and reports and moderation records, which we keep to protect other users.",
-        "If Korean law requires us to keep certain records for longer, we'll keep only those, only for the required time, and list them here.",
+        "Some records stay after that, without your name, because other people rely on them: messages you sent in chats (shown as from a deleted user, for as long as the other person's chat exists), reviews you wrote, and reports and moderation records. We keep moderation records to protect other users, for example to stop someone who was banned from coming back, and to handle disputes and lawful requests.",
+        "If a law requires us to keep certain records for longer, we keep only those, separately from other data, only for the required time, and we list them here.",
+      ],
+    },
+    {
+      id: "destruction",
+      title: "8. How we delete it",
+      blocks: [
+        "When the retention period ends or the purpose is achieved, we delete the information without delay, and at the latest within 5 days.",
+        "Information in our database is erased so that it can't be restored, and photo files are deleted from storage. We don't keep paper records. Deleted information isn't kept in backups.",
       ],
     },
     {
       id: "rights",
-      title: "8. Your rights",
+      title: "9. Your rights and how to use them",
       blocks: [
-        "You can ask to see, correct or delete your personal information, ask us to stop processing it, and withdraw your consent. Much of this you can do yourself:",
+        "You can ask to see your personal information, to correct or delete it, or to stop processing it, and you can withdraw your consent at any time. Much of this you can do yourself:",
         { list: ["Edit your name, photo and area in Settings.", "Delete listings in My listings.", "Delete your whole account in Settings → Delete account."] },
-        `For anything else, ${CONTACT}. We'll reply within 10 days.`,
-        "If you're not happy with our answer, you can contact the Personal Information Protection Commission (PIPC) or the Personal Information Infringement Report Center (privacy.kisa.or.kr, call 118).",
+        `For anything else, ${CONTACT}. A legal representative or someone you authorise can also make the request for you, with proof of the authority. We'll reply within 10 days. If we can't do what you asked, for example because a law requires us to keep the information or because it would harm someone else's rights, we'll explain why and how you can object.`,
+      ],
+    },
+    {
+      id: "automated",
+      title: "10. Automatic decisions",
+      blocks: [
+        `One thing happens automatically: a listing reported by ${MODERATION.autoHideReporters} different people is hidden until we review it. Nothing else, such as warnings, suspensions or bans, is decided by a computer alone; a person decides.`,
+        `If one of your listings was hidden this way, you can ask us to explain why and to review it by a person: ${CONTACT}.`,
+      ],
+    },
+    {
+      id: "cookies",
+      title: "11. Cookies",
+      blocks: [
+        "We use only the cookies that keep you signed in and secure. They're needed for the service to work. We don't use advertising or analytics cookies.",
+        "You can block or delete cookies in your browser settings, but then you won't be able to stay signed in.",
       ],
     },
     {
       id: "children",
-      title: "9. Children",
-      blocks: [`${N} is for people aged ${L.minimumAge} and over. We don't knowingly collect information from younger children; if we learn about such an account, we delete it.`],
+      title: "12. Children and minors",
+      blocks: [
+        `${N} is for people aged ${L.minimumAge} and over. We don't knowingly collect information from children under ${L.minimumAge}, because that needs a parent's consent under PIPA. If we learn that a child under ${L.minimumAge} has an account, we delete it.`,
+        "If you're under 19, please talk to a parent or guardian before buying or selling.",
+      ],
     },
     {
       id: "security",
-      title: "10. How we protect it",
+      title: "13. How we protect it",
       blocks: [
         {
           list: [
-            "All connections are encrypted (HTTPS).",
-            "There are no passwords to steal: sign-in uses one-time codes that expire quickly, with a limited number of tries.",
-            "The database can't be reached directly from the internet by other apps, and storage keys stay on our servers.",
-            "Only the operator can open the admin area, and every admin action is recorded.",
+            "All connections are encrypted (HTTPS), and data is encrypted where it is stored by our providers.",
+            "There are no passwords to steal: sign-in uses one-time codes that expire quickly, with a limited number of tries and limits on how many can be sent.",
+            "The database can't be reached directly from the internet by other apps, storage keys stay on our servers, and access to provider accounts is protected.",
+            "Only the operator can open the admin area, and every admin action is recorded in an audit log.",
+            "We collect as little as we can, and our code is reviewed before it goes live.",
+          ],
+        },
+        "If a leak of personal information happens, we'll tell the affected users and report it to the authorities as PIPA requires.",
+      ],
+    },
+    {
+      id: "help",
+      title: "14. Where else you can get help",
+      blocks: [
+        "If you're not happy with our answer, or want advice, you can contact:",
+        {
+          list: [
+            "Personal Information Dispute Mediation Committee: kopico.go.kr, call 1833-6972",
+            "Personal Information Infringement Report Center (KISA): privacy.kisa.or.kr, call 118",
+            "Supreme Prosecutors' Office, cybercrime: spo.go.kr, call 1301",
+            "Korean National Police Agency, cyber bureau: ecrm.police.go.kr, call 182",
           ],
         },
       ],
     },
     {
       id: "changes",
-      title: "11. Changes to this policy",
-      blocks: ["If we change this policy, we'll show a notice on the site at least 7 days before the change takes effect (30 days for important changes)."],
+      title: "15. Changes to this policy",
+      blocks: [
+        "If we change this policy, we'll show a notice on the site at least 7 days before the change takes effect (30 days for important changes, such as new kinds of information or new providers). The date at the top shows when it last changed.",
+        `This version takes effect on ${L.lastUpdated}.`,
+      ],
     },
   ],
 };
