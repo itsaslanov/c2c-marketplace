@@ -11,7 +11,7 @@ const E = REPORT_COPY.errors;
 type Result = { ok: true } | { ok: false; error: string };
 
 export async function submitReport(input: { kind: ReportKind; targetId: string; reason: string; details: string; alsoBlock?: boolean }): Promise<Result> {
-  const kind = input.kind === "listing" || input.kind === "user" ? input.kind : null;
+  const kind = input.kind === "listing" || input.kind === "user" || input.kind === "message" ? input.kind : null;
   if (!kind || typeof input.targetId !== "string" || input.targetId.length > 64) return { ok: false, error: E.notFound };
   if (!isReportReason(kind, input.reason)) return { ok: false, error: REPORT_COPY.pickReason };
   const details = typeof input.details === "string" ? input.details.trim() : "";
@@ -24,7 +24,21 @@ export async function submitReport(input: { kind: ReportKind; targetId: string; 
   // Who is it about? (a listing report is about the listing's seller)
   let reportedUserId: string;
   let listingId: string | null = null;
-  if (kind === "listing") {
+  let messageSeq: bigint | null = null;
+  if (kind === "message") {
+    // Only a message someone else sent, in a chat I'm part of. targetId = the message seq.
+    const seq = /^\d{1,18}$/.test(input.targetId) ? BigInt(input.targetId) : null;
+    const message = seq
+      ? await prisma.message.findFirst({
+          where: { seq, room: { OR: [{ buyerId: me }, { sellerId: me }] } },
+          select: { seq: true, senderId: true, room: { select: { listingId: true } } },
+        })
+      : null;
+    if (!message) return { ok: false, error: E.notFound };
+    reportedUserId = message.senderId;
+    listingId = message.room.listingId;
+    messageSeq = message.seq;
+  } else if (kind === "listing") {
     const listing = await prisma.listing.findUnique({ where: { id: input.targetId }, select: { id: true, sellerId: true } });
     if (!listing) return { ok: false, error: E.notFound };
     reportedUserId = listing.sellerId;
@@ -38,20 +52,21 @@ export async function submitReport(input: { kind: ReportKind; targetId: string; 
 
   // Same reporter + same target while still open: no duplicate (a double tap or resubmit is fine).
   const open = await prisma.report.findFirst({
-    where: { reporterId: me, targetType: kind, reportedUserId, listingId, status: "open" },
+    where: { reporterId: me, targetType: kind, reportedUserId, listingId, messageSeq, status: "open" },
     select: { id: true },
   });
   if (!open) {
-    await prisma.report.create({ data: { reporterId: me, targetType: kind, reportedUserId, listingId, reason: input.reason, details } });
+    await prisma.report.create({ data: { reporterId: me, targetType: kind, reportedUserId, listingId, messageSeq, reason: input.reason, details } });
   }
-  if (listingId) await autoHideIfNeeded(listingId);
+  // Only listing reports count towards auto-hiding a listing (a message report just names the chat's listing).
+  if (kind === "listing" && listingId) await autoHideIfNeeded(listingId);
   if (input.alsoBlock) await upsertBlock(me, reportedUserId);
   return { ok: true };
 }
 
 /** Open reports from MODERATION.autoHideReporters different people hide the listing until an admin reviews it. */
 async function autoHideIfNeeded(listingId: string) {
-  const reporters = await prisma.report.groupBy({ by: ["reporterId"], where: { listingId, status: "open" } });
+  const reporters = await prisma.report.groupBy({ by: ["reporterId"], where: { listingId, targetType: "listing", status: "open" } });
   if (reporters.length < MODERATION.autoHideReporters) return;
   await prisma.listing.updateMany({
     where: { id: listingId, hiddenAt: null },

@@ -2,6 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { Icon } from "@/components/ui/Icon";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { HOME_COPY } from "@/constants/copy";
 
 // Figma M1: "app bar" (56, padding 0/16, wordmark + bell 44) and
@@ -11,9 +12,7 @@ export function MobileHomeHeader() {
     <div className="bg-card lg:hidden">
       <div className="flex h-14 items-center justify-between px-4">
         <Wordmark />
-        <Link href="/me/notifications" className="-mr-2.5 flex size-11 items-center justify-center text-ink">
-          <Icon name="bell" label="Notifications" />
-        </Link>
+        <NotificationBell variant="link" className="-mr-2.5" />
       </div>
 
       <div className="flex flex-col gap-4 px-4 pt-4">

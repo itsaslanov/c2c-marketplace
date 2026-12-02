@@ -16,6 +16,8 @@ type MessageRow = {
   offerStatus: "pending" | "accepted" | "declined" | null;
   clientId: string | null;
   createdAt: Date;
+  editedAt: Date | null;
+  deletedAt: Date | null;
 };
 
 export const messageSelect = {
@@ -27,10 +29,20 @@ export const messageSelect = {
   offerStatus: true,
   clientId: true,
   createdAt: true,
+  editedAt: true,
+  deletedAt: true,
 } as const;
 
-export function toChatMessage(m: MessageRow): ChatMessage {
-  return { ...m, seq: Number(m.seq), createdAt: m.createdAt.toISOString() };
+/** Browser shape. A deleted message loses its text here (the original stays only in Message.originalBody). */
+export function toChatMessage({ deletedAt, editedAt, ...m }: MessageRow): ChatMessage {
+  return {
+    ...m,
+    body: deletedAt ? "" : m.body,
+    seq: Number(m.seq),
+    createdAt: m.createdAt.toISOString(),
+    editedAt: editedAt?.toISOString() ?? null,
+    deleted: deletedAt !== null,
+  };
 }
 
 /** The room if the user is its buyer or seller, else null. */
@@ -64,16 +76,24 @@ export type RoomForUser = NonNullable<Awaited<ReturnType<typeof getRoomForUser>>
 /**
  * Messages after `afterSeq` (0 = latest page), plus anything from the last few seconds again:
  * an insert that got a lower seq but committed a moment later would otherwise be skipped.
+ * Also older messages that CHANGED since `changedSince` (the previous poll's serverTime): edits, deletes,
+ * offers accepted / declined. The same overlap covers a change committed just after that poll.
  * The browser merges by seq, so repeats are harmless. Also records what the user has read.
  */
-export async function pollRoom(room: RoomForUser, userId: string, afterSeq: number): Promise<RoomPoll> {
+export async function pollRoom(room: RoomForUser, userId: string, afterSeq: number, changedSince: Date | null = null): Promise<RoomPoll> {
   const isBuyer = room.buyerId === userId;
-  const recent = new Date(Date.now() - CHAT_CONFIG.overlapSeconds * 1000);
+  const serverTime = new Date();
+  const overlapMs = CHAT_CONFIG.overlapSeconds * 1000;
+  const recent = new Date(serverTime.getTime() - overlapMs);
+  const changed = changedSince ? new Date(Math.min(changedSince.getTime(), serverTime.getTime()) - overlapMs) : recent;
 
   const rows =
     afterSeq > 0
       ? await prisma.message.findMany({
-          where: { roomId: room.id, OR: [{ seq: { gt: BigInt(afterSeq) } }, { createdAt: { gte: recent } }] },
+          where: {
+            roomId: room.id,
+            OR: [{ seq: { gt: BigInt(afterSeq) } }, { createdAt: { gte: recent } }, { updatedAt: { gte: changed } }],
+          },
           orderBy: { seq: "asc" },
           take: CHAT_CONFIG.roomPageSize * 2,
           select: messageSelect,
@@ -103,10 +123,18 @@ export async function pollRoom(room: RoomForUser, userId: string, afterSeq: numb
   });
   const fresh = await prisma.chatRoom.findUnique({
     where: { id: room.id },
-    select: { buyerLastReadSeq: true, sellerLastReadSeq: true, listing: { select: { status: true, buyerId: true } } },
+    select: {
+      buyerLastReadSeq: true,
+      sellerLastReadSeq: true,
+      buyerMuted: true,
+      sellerMuted: true,
+      listing: { select: { status: true, buyerId: true } },
+    },
   });
   return {
     messages: rows.map(toChatMessage),
+    serverTime: serverTime.toISOString(),
+    muted: (isBuyer ? fresh?.buyerMuted : fresh?.sellerMuted) ?? false,
     otherLastReadSeq: Number((isBuyer ? fresh?.sellerLastReadSeq : fresh?.buyerLastReadSeq) ?? 0),
     listingStatus: fresh?.listing.status ?? room.listing.status,
     dealDone: (fresh?.listing.status ?? room.listing.status) === "sold" && (fresh?.listing.buyerId ?? room.listing.buyerId) === room.buyerId,
@@ -125,7 +153,7 @@ export async function getChatList(userId: string): Promise<ChatListItem[]> {
       listing: { select: { title: true, photos: { where: { position: 0 }, take: 1, select: { key: true } } } },
       buyer: { select: { name: true, image: true } },
       seller: { select: { name: true, image: true } },
-      messages: { orderBy: { seq: "desc" }, take: 1, select: { kind: true, body: true, offerAmount: true } },
+      messages: { orderBy: { seq: "desc" }, take: 1, select: { kind: true, body: true, offerAmount: true, deletedAt: true } },
     },
   });
   if (rooms.length === 0) return [];
@@ -153,7 +181,13 @@ export async function getChatList(userId: string): Promise<ChatListItem[]> {
       otherAvatarUrl: avatarUrl(other.image),
       listingTitle: r.listing.title,
       listingThumbUrl: photo ? publicUrl(thumbKeyFor(photo)) : null,
-      lastMessage: last ? (last.kind === "offer" ? `${CHAT_COPY.offerTag}: ${formatListingPrice(last.offerAmount ?? 0)}` : last.body) : "",
+      lastMessage: !last
+        ? ""
+        : last.kind === "offer"
+          ? `${CHAT_COPY.offerTag}: ${formatListingPrice(last.offerAmount ?? 0)}`
+          : last.deletedAt
+            ? CHAT_COPY.deletedMessage
+            : last.body,
       lastMessageAt: (r.lastMessageAt ?? r.createdAt).toISOString(),
       unread: unread.get(r.id) ?? 0,
     };

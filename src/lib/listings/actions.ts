@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ListingStatus } from "@/generated/prisma/client";
 import { canSell } from "@/lib/account/kakao";
+import { notifyPriceDrop, notifyReviewRequests } from "@/lib/notifications/notify";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { deleteObjects, objectExists, thumbKeyFor } from "@/lib/storage";
@@ -26,7 +27,7 @@ async function findOwnListing(userId: string, id: string) {
   if (typeof id !== "string") return null;
   return prisma.listing.findFirst({
     where: { id, sellerId: userId, deletedAt: null },
-    select: { id: true, status: true, updatedAt: true, photos: { select: { key: true } } },
+    select: { id: true, status: true, price: true, hiddenAt: true, updatedAt: true, photos: { select: { key: true } } },
   });
 }
 
@@ -106,6 +107,9 @@ export async function updateListing(listingId: string, _prev: ListingFormState, 
   const removed = [...current].filter((k) => !photoKeys.includes(k) && ownsPhotoKey(session.user.id, k));
   await deleteObjects(removed.flatMap((k) => [k, thumbKeyFor(k)])).catch(() => {});
 
+  // Cheaper than before and still for sale: tell the people who saved it ("Price drop on a saved item").
+  if (fields.price < listing.price && listing.status !== "sold" && !listing.hiddenAt) await notifyPriceDrop(listingId, session.user.id);
+
   redirect(`/listings/${listingId}`);
 }
 
@@ -158,6 +162,8 @@ export async function markListingSold(listingId: string, buyerId: string | null)
   }
 
   await prisma.listing.update({ where: { id: listingId }, data: { status: "sold", buyerId, soldAt: new Date() } });
+  // Sold to someone in the app (not already sold before): both are asked to leave a review.
+  if (buyerId && listing.status !== "sold") await notifyReviewRequests(listingId, session.user.id, buyerId);
   refresh();
   return { ok: true };
 }

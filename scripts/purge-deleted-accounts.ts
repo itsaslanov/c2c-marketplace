@@ -7,7 +7,7 @@ async function main() {
   const n = await purgeExpiredAccounts();
   console.log(`Purged ${n} account(s) past the deletion grace period.`);
   const e = await purgeExpiredRecords();
-  console.log(`Deleted ${e.sessions} expired session(s), ${e.codes} expired login code(s), ${e.counters} old limit counter(s).`);
+  console.log(`Deleted ${e.sessions} expired session(s), ${e.codes} expired login code(s), ${e.counters} old limit counter(s), ${e.notifications} old notification(s).`);
 }
 
 main()
