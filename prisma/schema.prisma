@@ -53,6 +53,10 @@ model User {
   purchases       Listing[]  @relation("ListingBuyer")
   reviewsWritten  Review[]   @relation("ReviewAuthor")
   reviewsReceived Review[]   @relation("ReviewSubject")
+  reportsMade     Report[]   @relation("ReportAuthor")
+  reportsAgainst  Report[]   @relation("ReportedUser")
+  blocking        Block[]    @relation("Blocker")
+  blockedBy       Block[]    @relation("Blocked")
 }
 
 // ---------- Listings ----------
@@ -113,6 +117,7 @@ model Listing {
   favorites Favorite[]
   chats     ChatRoom[]
   reviews   Review[]
+  reports   Report[]
 
   @@index([sellerId])
   @@index([buyerId])
@@ -297,4 +302,57 @@ model Review {
   @@unique([listingId, reviewerId])
   @@index([revieweeId, createdAt(sort: Desc)])
   @@index([reviewerId])
+}
+
+// ---------- Reports + blocking (Figma M11 / M12, D10 / D11) ----------
+
+enum ReportTarget {
+  listing
+  user
+  message
+}
+
+enum ReportStatus {
+  open
+  resolved
+  dismissed
+}
+
+/// A user reports a listing, a user, or (later) a message. Reviewed in the admin queue (A2).
+/// The reported person never sees who reported them.
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  reporter       User         @relation("ReportAuthor", fields: [reporterId], references: [id])
+  targetType     ReportTarget
+  /// The person the report is about (always set: the listing's seller for listing reports).
+  reportedUserId String
+  reportedUser   User         @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  listingId      String?
+  listing        Listing?     @relation(fields: [listingId], references: [id])
+  messageSeq     BigInt?
+  /// Reason slug from src/constants/reports.ts.
+  reason         String
+  /// "Tell us what happened" (optional, <= 500; CHECK in the migration).
+  details        String       @default("")
+  status         ReportStatus @default(open)
+  createdAt      DateTime     @default(now())
+  resolvedAt     DateTime?
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([listingId])
+}
+
+/// blocker -> blocked. Effects work both ways: no messages, and neither sees the other's listings.
+model Block {
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }

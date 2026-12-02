@@ -18,12 +18,15 @@ import { ReviewSection } from "@/components/reviews/ReviewSection";
 import { Stars } from "@/components/ui/Stars";
 import { REVIEW_COPY } from "@/constants/reviews";
 import { getReviewSummary, getReviewsFor } from "@/lib/reviews/queries";
+import { ProfileBlockToggle } from "@/components/safety/ProfileBlockToggle";
+import { ReportLink } from "@/components/safety/SafetyActions";
+import { REPORT_COPY } from "@/constants/reports";
+import { hasBlocked } from "@/lib/safety/blocks";
 
 // Seller profile: Figma M13 (mobile) + D12 (desktop).
 // Mobile: header (back + "Profile" H3) · seller row (avatar 48, name Label/M, meta Body/S) · tabs · grid.
 // Desktop: profile card (360, padding 24, radius 16, gap 24) + listings (H2 "<Name>'s listings", tabs, grid gap 24).
 // TODO(kakao): verified icon + "Verified member".
-// TODO(reports): "Report this user".
 export default function SellerProfilePage({ params, searchParams }: PageProps<"/users/[id]">) {
   return (
     <Suspense fallback={null}>
@@ -45,6 +48,10 @@ async function SellerProfile({
 
   const [profile, session] = await Promise.all([getPublicProfile(id), getSession()]);
   if (!profile) notFound();
+  const viewerId = session?.user.id;
+  // They blocked me → profile hidden. I blocked them → profile shows "You blocked…" + Unblock (feed hides their listings).
+  const [theyBlockedMe, iBlockedThem] = viewerId && viewerId !== profile.id ? await Promise.all([hasBlocked(profile.id, viewerId), hasBlocked(viewerId, profile.id)]) : [false, false];
+  if (theyBlockedMe) notFound();
   const [summary, reviews] = await Promise.all([getReviewSummary(profile.id), tab === "reviews" ? getReviewsFor(profile.id) : Promise.resolve([])]);
   const ratingText = summary.count > 0 ? `★ ${(summary.average ?? 0).toFixed(1)} (${REVIEW_COPY.count(summary.count)})` : undefined;
 
@@ -106,6 +113,20 @@ async function SellerProfile({
             <Link href="/me/settings" className={buttonStyles({ type: "secondary", size: "m", fullWidth: true })}>
               {T.editProfile}
             </Link>
+          )}
+
+          {/* M13 / D12 "Report this user" + block (not on your own profile) */}
+          {!isMe && (
+            <div className="flex flex-col gap-2">
+              {iBlockedThem && <p className="type-body-s text-danger">{REPORT_COPY.youBlocked(profile.name)}</p>}
+              <ReportLink
+                kind="user"
+                targetId={profile.id}
+                person={{ id: profile.id, name: profile.name, avatarUrl: avatarUrl(profile.image), sub: [since, cityLabel].filter(Boolean).join(" · ") }}
+                loggedIn={!!session}
+              />
+              {session && <ProfileBlockToggle person={{ id: profile.id, name: profile.name }} blocked={iBlockedThem} />}
+            </div>
           )}
         </section>
 

@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { formatTimeAgo } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { getSavedIds } from "@/lib/favorites/queries";
+import { getBlockedIds } from "@/lib/safety/blocks";
 import { publicUrl, thumbKeyFor } from "@/lib/storage";
 import type { FeedCard, FeedFilters } from "./filters";
 
@@ -104,13 +105,17 @@ export async function getFeedPage(
   viewerId?: string | null,
 ): Promise<{ items: FeedCard[]; nextCursor: string | null }> {
   const { orderBy, after } = orderAndCursor(filters.sort, decodeCursor(cursorRaw));
+  // Blocked either way: neither side sees the other's listings (product rule).
+  const blocked = await getBlockedIds(viewerId);
 
   const rows = await prisma.listing.findMany({
     where: {
       deletedAt: null,
       status: { not: "sold" }, // matches the partial feed indexes
       ...searchWhere(filters.q),
-      ...(filters.seller && { sellerId: filters.seller }),
+      ...((filters.seller || blocked.length > 0) && {
+        sellerId: { ...(filters.seller && { equals: filters.seller }), ...(blocked.length > 0 && { notIn: blocked }) },
+      }),
       ...(filters.city && { city: filters.city }),
       ...(filters.district && { district: filters.district }),
       ...(filters.category && { category: filters.category }),

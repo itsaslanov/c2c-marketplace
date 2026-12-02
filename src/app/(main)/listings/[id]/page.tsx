@@ -18,6 +18,8 @@ import { formatListingPrice, formatTimeAgo } from "@/lib/format";
 import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail } from "@/lib/listings/detail";
 import { getSession } from "@/lib/session";
 import { getRatingSummary } from "@/lib/reviews/queries";
+import { isBlockedBetween } from "@/lib/safety/blocks";
+import { ReportLink } from "@/components/safety/SafetyActions";
 import { prisma } from "@/lib/prisma";
 import { SaveButton } from "@/components/ui/SaveButton";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
@@ -51,6 +53,8 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   const now = new Date();
   const session = await getSession();
   const viewerId = session?.user.id;
+  // Blocked either way: the listing is hidden for both people (product rule).
+  if (viewerId && viewerId !== listing.sellerId && (await isBlockedBetween(viewerId, listing.sellerId))) notFound();
   const [salesCount, more, saveCount, savedByViewer, sellerRating] = await Promise.all([
     getSellerSalesCount(listing.sellerId),
     getMoreFromSeller(listing.sellerId, listing.id, now, viewerId),
@@ -141,6 +145,11 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
               <Icon name="pin" size={20} filled />
             </div>
           </div>
+
+          {/* M2 / D2 "report link" (not on your own listing) */}
+          {!isOwner && (
+            <ReportLink kind="listing" targetId={listing.id} person={{ id: listing.seller.id, name: listing.seller.name }} loggedIn={!!session} />
+          )}
         </div>
       </div>
 

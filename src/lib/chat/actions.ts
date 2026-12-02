@@ -5,6 +5,8 @@ import { CHAT_CONFIG, CHAT_COPY } from "@/constants/chat";
 import { LISTING_LIMITS } from "@/constants/listings";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { REPORT_COPY } from "@/constants/reports";
+import { isBlockedBetween } from "@/lib/safety/blocks";
 import { getChatList, getRoomForUser, messageSelect, pollRoom, toChatMessage } from "./queries";
 import type { ChatListItem, ChatMessage, RoomPoll } from "./types";
 
@@ -33,6 +35,7 @@ async function openRoom(listingId: string, buyerId: string) {
   });
   if (!listing) return { error: E.notFound } as const;
   if (listing.sellerId === buyerId) return { error: E.own } as const;
+  if (await isBlockedBetween(listing.sellerId, buyerId)) return { error: REPORT_COPY.chatBlocked } as const;
   const room = await prisma.chatRoom.upsert({
     where: { listingId_buyerId: { listingId, buyerId } },
     create: { listingId, buyerId, sellerId: listing.sellerId },
@@ -87,6 +90,7 @@ export async function sendMessage(roomId: string, clientId: string, body: string
   if (isFail(user)) return user;
   const room = await getRoomForUser(roomId, user.id);
   if (!room) return { ok: false, error: E.notFound };
+  if (await isBlockedBetween(room.buyerId, room.sellerId)) return { ok: false, error: REPORT_COPY.chatBlocked };
 
   return { ok: true, message: await insertMessage(room.id, user.id, { kind: "text", body: text, clientId: validClientId(clientId) }) };
 }
@@ -114,6 +118,7 @@ export async function makeOffer(input: {
   if (input.roomId) {
     const room = await getRoomForUser(input.roomId, user.id);
     if (!room || room.listing.deletedAt) return { ok: false, error: E.notFound };
+    if (await isBlockedBetween(room.buyerId, room.sellerId)) return { ok: false, error: REPORT_COPY.chatBlocked };
     isSeller = room.sellerId === user.id;
     // Buyers can only offer on "Accept price offers" listings; sellers can always counter.
     if (!isSeller && !room.listing.negotiable) return { ok: false, error: E.notNegotiable };

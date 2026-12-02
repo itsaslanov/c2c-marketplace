@@ -80,7 +80,7 @@ export function WhoBoughtItSheet({ open, onClose, listingId, preselectBuyerId, o
     <ResponsiveDialog open={open} onClose={onClose} title={T.whoBought}>
       <div className="flex flex-col gap-4">
         <p className="type-body-m text-muted">{T.pickBuyer}</p>
-        <ul className="flex max-h-[45vh] flex-col overflow-y-auto">
+        <ul className="flex max-h-[45vh] flex-col overflow-y-auto *:shrink-0">
           {candidates === null && !error && <li className="type-body-s py-3 text-muted">…</li>}
           {candidates?.length === 0 && <li className="type-body-s py-2 text-muted">{T.noChats}</li>}
           {candidates?.map((c) => (
