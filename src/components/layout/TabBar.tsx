@@ -19,7 +19,7 @@ export function TabBar() {
 }
 
 // Screens with their own bottom bar (M4 post bar, M2 action bar, chat composer) hide the tab bar.
-const HIDDEN_ON = [/^\/listings\/[^/]+/, /^\/chat\/[^/]+/];
+const HIDDEN_ON = [/^\/listings\/[^/]+/, /^\/chat\/[^/]+/, /^\/reviews\//];
 
 /** The bar itself. Without a pathname (Suspense fallback) no tab is highlighted. */
 export function TabBarView({ pathname = "" }: { pathname?: string }) {
