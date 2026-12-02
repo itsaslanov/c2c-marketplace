@@ -16,17 +16,28 @@
 - 🧑 **Seller profile**: name, photo, area, sales, their listings (`/users/[id]`)
 - 🗑️ **Delete account**: type DELETE, 30-day grace period, restore by logging in, then full wipe
 - 💬 **Chat + Make offer**: polling chat, offer cards (accept / decline / counter), Reserve from chat
+- 🤝 **Deal done + reviews**: "Who bought it?", deal-done banner in chat, Leave a review, ratings on profiles
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
+
+## 🎯 Next session
+
+1. 🚩 **Reports + blocking** (M11 / M12, D10 / D11): report a listing / user / message, block users. Needed before real users.
+2. 🧑‍💼 **Admin pages** (A1–A7): reports queue, warn / suspend users, reviews, audit log (`AdminAction`).
 
 ## 🚧 Next up
 
+- 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA).
+- 🚀 **Hosting and deploy**: Vercel (Seoul region), real domain, verified Resend domain (emails to everyone),
+  daily schedule for the deleted-accounts purge (`CRON_SECRET`).
 
 ## 🔮 Later
 
-- 🤝 Deal done + "Who bought it?" (M26/M27)
-- ✏️ Edit / delete chat messages (M9/M10), chat details pane on desktop
-- 🟡 Kakao + Google login, "Link Kakao to sell" badge
-- 🗺️ Naver Maps for meet-up spots
-- ⭐ Reviews and seller ratings
-- 🚩 Reports, blocking and admin pages
-- 🚀 Hosting and deploy (Vercel, Seoul region) + daily purge schedule for deleted accounts
+- 🟡 Kakao + Google login, "Link Kakao to sell" verified badge
+- ✏️ Edit / delete chat messages (M9 / M10), chat details pane on desktop
+- 🔔 Notifications (M33 / D29): new messages, offers, price drops
+- 🗺️ Naver Maps for meet-up spots, "Use my current location"
+- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), per-email login-code limit, top-nav search keeps your words
+
+## 🧭 Daily routine
+
+`git switch main` → `git pull` → `git switch -c feat/<name>` → build → commit → push → PR → merge → `git branch -d feat/<name>`

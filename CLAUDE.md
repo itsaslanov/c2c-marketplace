@@ -53,7 +53,10 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
   data + storage folders (`src/lib/account/deletion.ts`). Purge scheduler not set yet (needs hosting).
 - Done: chat (polling) + Make offer: /chat list (M29/M35), /chat/[roomId] (M3/M8), offer sheet (M7), offer cards
   with accept/decline/counter, seller Reserve, desktop inbox (D3, no details pane yet).
-- Next: see remainder.md (deal done + who bought it, reviews, reports, Kakao/Google, deploy).
+- Done: deal done + reviews: "Who bought it?" sheet (M26) from My listings and chat (`markListingSold`), "Deal done"
+  banner in chat (M27), Leave a review /reviews/new (M5), reviews summary + list on the seller profile (M6),
+  ratings on profile / seller row / My page.
+- Next: see remainder.md (reports + blocking, admin, Terms/Privacy, deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -70,6 +73,8 @@ npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces 
 npm run purge:deleted  # wipe accounts whose 30-day deletion grace period ended (same code as the cron route)
 ```
 Before saying a task is done: `npm run lint` and `npm run build` must pass.
+Dev shows "Cannot read properties of undefined" for a constant that exists (often after adding an export to an
+existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, start again. `npm run build` is the truth.
 
 ## Stack
 | Part | Choice |
@@ -195,6 +200,10 @@ src/
   Accept/decline is a compare-and-set: only the recipient, only while pending and unexpired.
 - `Favorite`: composite PK (userId, listingId) + index on listingId. Save counts via `_count`; the viewer's saved
   state per page with `getSavedIds()` (one query per page, never per card). Can't save your own listing.
+- Listing also has `buyerId` (picked in "Who bought it?", only someone who chatted about it; null = outside the app)
+  and `soldAt`. Selling only through `markListingSold`; setting active/reserved clears both.
+- `Review`: one per (listing, reviewer); only the seller and the chosen buyer of a sold listing. rating 1–5,
+  `tags` (slugs from `src/constants/reviews.ts`), body ≤ 300; CHECKs for rating, length and no self-review.
 - `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).
 - `AdminAction`: audit log of every admin action (admin, action, target, reason, time).
 

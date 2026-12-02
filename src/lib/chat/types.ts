@@ -17,6 +17,10 @@ export type RoomPoll = {
   /** Highest seq the other person has read ("Read 14:06" under my last message). */
   otherLastReadSeq: number;
   listingStatus: "active" | "reserved" | "sold";
+  /** The listing was sold to THIS chat's buyer ("Deal done" banner, M27). */
+  dealDone: boolean;
+  /** I already reviewed this deal (banner shows "Review sent" instead of the button). */
+  reviewedByMe: boolean;
 };
 
 export type ChatListItem = {
