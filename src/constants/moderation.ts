@@ -1,5 +1,5 @@
 // What warned / suspended users see (Figma M21 / M22 / M23, D19–D21).
-// "Appeal this decision" / "Community rules" links come with the Terms pages (no pages to link to yet).
+// Banner links ("Appeal this decision" once siteConfig.legal.contactEmail is set, "Community rules"): AccountStatusBanner.
 // The admin's internal note is never shown to the user, so these texts are general.
 
 export const MODERATION_COPY = {

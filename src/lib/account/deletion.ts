@@ -51,6 +51,8 @@ export async function purgeUser(userId: string) {
       data: { title: "Deleted listing", description: "", meetSpot: null, deletedAt: now },
     }),
     prisma.favorite.deleteMany({ where: { userId } }),
+    // Audit log rows about this user keep the action, not the name (Privacy Policy section 7).
+    prisma.adminAction.updateMany({ where: { targetType: "user", targetId: userId }, data: { targetLabel: "Deleted user" } }),
     prisma.session.deleteMany({ where: { userId } }),
     prisma.account.deleteMany({ where: { userId } }),
     prisma.user.update({

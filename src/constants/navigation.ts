@@ -11,8 +11,9 @@ export const TAB_BAR_ITEMS: ReadonlyArray<{ href: string; label: string; icon: I
 
 // Desktop footer (Figma D1 "footer"). TODO: these pages don't exist yet.
 export const FOOTER_LINKS = [
-  { href: "#", label: "How it works" },
-  { href: "#", label: "Safety tips" },
-  { href: "#", label: "Prohibited items" },
-  { href: "#", label: "Help" },
+  // "How it works" / "Help" from the design come later (no pages yet).
+  { href: "/rules#safety", label: "Safety tips" },
+  { href: "/rules#prohibited", label: "Prohibited items" },
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
 ] as const;
