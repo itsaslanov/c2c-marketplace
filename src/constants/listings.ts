@@ -100,3 +100,22 @@ export const SAVED_COPY = {
   emptySold: "None of your saved items have sold yet.",
   browse: "Browse listings",
 } as const;
+
+// Deal done (Figma M26 "Who bought it?" sheet, M27 chat banner).
+export const DEAL_COPY = {
+  whoBought: "Who bought it?",
+  // Figma text is cut off after "review each other. T…"; ending assumed.
+  pickBuyer: "Pick the buyer so you can review each other. They'll get a request to review you too.",
+  outside: (app: string) => `Someone outside ${app}`,
+  noReview: "No review will be requested",
+  markSold: "Mark as sold",
+  marking: "Marking…",
+  noChats: "Nobody has messaged you about this listing yet.",
+  sold: "Sold",
+  dealDoneSeller: (buyer: string) => `Deal done · Sold to ${buyer}`,
+  dealDoneBuyer: (seller: string) => `Deal done · Bought from ${seller}`,
+  // Figma text is cut off after "helps others trade …"; ending assumed.
+  howDidItGo: "How did it go? Your review helps others trade with confidence.",
+  leaveReview: "Leave a review",
+  reviewed: "Review sent",
+} as const;

@@ -11,6 +11,7 @@ import type { ListingStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { formatListingPrice } from "@/lib/format";
 import { deleteListing, setListingStatus } from "@/lib/listings/actions";
+import { WhoBoughtItSheet } from "@/components/listing/WhoBoughtItSheet";
 
 // Figma M25 / D22 "my listing" row: padding 14/0, gap 14, bottom border.
 // Thumbnail 64 (mobile) / 72 (desktop), radius 10 · title Label/M · price Price/M · meta.
@@ -22,6 +23,7 @@ type Action = { key: string; label: string; icon: IconName; danger?: boolean; ru
 
 export function MyListingRow({ listing }: { listing: MyListingRowData }) {
   const [open, setOpen] = useState<"sheet" | "modal" | null>(null);
+  const [whoBought, setWhoBought] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
@@ -41,6 +43,11 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
     });
 
   const setStatus = (status: ListingStatus) => run(() => setListingStatus(listing.id, status));
+  // "Mark as sold" asks who bought it (Figma M26) instead of changing the status directly.
+  const openWhoBought = () => {
+    close();
+    setWhoBought(true);
+  };
 
   async function share() {
     const url = `${window.location.origin}/listings/${listing.id}`;
@@ -58,12 +65,12 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
     listing.status === "active"
       ? [
           { key: "reserve", label: T.markReserved, icon: "clock", run: () => setStatus("reserved") },
-          { key: "sold", label: T.markSold, icon: "check", run: () => setStatus("sold") },
+          { key: "sold", label: T.markSold, icon: "check", run: openWhoBought },
         ]
       : listing.status === "reserved"
         ? [
             { key: "active", label: T.markActive, icon: "tag", run: () => setStatus("active") },
-            { key: "sold", label: T.markSold, icon: "check", run: () => setStatus("sold") },
+            { key: "sold", label: T.markSold, icon: "check", run: openWhoBought },
           ]
         : [{ key: "active", label: T.markActive, icon: "tag", run: () => setStatus("active") }];
   const actions: Action[] = [
@@ -164,6 +171,7 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
         </button>
       </div>
 
+      <WhoBoughtItSheet key={String(whoBought)} open={whoBought} onClose={() => setWhoBought(false)} listingId={listing.id} />
       <BottomSheet open={open === "sheet"} onClose={close} title={dialogTitle}>
         {dialogBody}
       </BottomSheet>

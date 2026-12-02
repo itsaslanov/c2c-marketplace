@@ -14,11 +14,15 @@ import { feedQuery, type FeedFilters } from "@/lib/listings/filters";
 import { getPublicProfile } from "@/lib/profile/public";
 import { getSession } from "@/lib/session";
 import { avatarUrl } from "@/lib/storage";
+import { ReviewSection } from "@/components/reviews/ReviewSection";
+import { Stars } from "@/components/ui/Stars";
+import { REVIEW_COPY } from "@/constants/reviews";
+import { getReviewSummary, getReviewsFor } from "@/lib/reviews/queries";
 
 // Seller profile: Figma M13 (mobile) + D12 (desktop).
 // Mobile: header (back + "Profile" H3) · seller row (avatar 48, name Label/M, meta Body/S) · tabs · grid.
 // Desktop: profile card (360, padding 24, radius 16, gap 24) + listings (H2 "<Name>'s listings", tabs, grid gap 24).
-// TODO(kakao): verified icon + "Verified member". TODO(reviews): "★ 4.9 (23 reviews)", score block, Reviews tab content.
+// TODO(kakao): verified icon + "Verified member".
 // TODO(reports): "Report this user".
 export default function SellerProfilePage({ params, searchParams }: PageProps<"/users/[id]">) {
   return (
@@ -41,6 +45,8 @@ async function SellerProfile({
 
   const [profile, session] = await Promise.all([getPublicProfile(id), getSession()]);
   if (!profile) notFound();
+  const [summary, reviews] = await Promise.all([getReviewSummary(profile.id), tab === "reviews" ? getReviewsFor(profile.id) : Promise.resolve([])]);
+  const ratingText = summary.count > 0 ? `★ ${(summary.average ?? 0).toFixed(1)} (${REVIEW_COPY.count(summary.count)})` : undefined;
 
   const filters: FeedFilters = { seller: profile.id, conditions: [], sort: "newest" };
   const { items, nextCursor } = tab === "listings" ? await getFeedPage(filters, null, new Date(), session?.user.id) : { items: [], nextCursor: null };
@@ -74,7 +80,7 @@ async function SellerProfile({
             <div className="flex min-w-0 flex-col gap-0.5 lg:items-center lg:gap-2">
               <h2 className="type-label-m truncate text-ink-strong lg:type-h3">{profile.name}</h2>
               {/* Mobile meta: "18 sales · Seoul · Member since 2025". Desktop: "Member since 2025 · Seoul". */}
-              <p className="type-body-s text-muted lg:hidden">{[T.sales(profile.salesCount), cityLabel, since].filter(Boolean).join(" · ")}</p>
+              <p className="type-body-s text-muted lg:hidden">{[ratingText, T.sales(profile.salesCount), cityLabel, since].filter(Boolean).join(" · ")}</p>
               <p className="type-body-s hidden text-muted lg:block">{[since, cityLabel].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
@@ -84,6 +90,17 @@ async function SellerProfile({
             <Icon name="bag" size={18} />
             <span className="type-body-s">{T.sales(profile.salesCount)}</span>
           </div>
+
+          {/* D12 "score": divider, then 4.9 (Display/L) + stars + "23 reviews" */}
+          {summary.count > 0 && (
+            <div className="hidden items-center gap-3 border-t border-line pt-6 lg:flex">
+              <span className="type-display-l text-ink-strong">{(summary.average ?? 0).toFixed(1)}</span>
+              <span className="flex flex-col gap-1">
+                <Stars rating={summary.average ?? 0} />
+                <span className="type-body-s text-muted">{REVIEW_COPY.count(summary.count)}</span>
+              </span>
+            </div>
+          )}
 
           {isMe && (
             <Link href="/me/settings" className={buttonStyles({ type: "secondary", size: "m", fullWidth: true })}>
@@ -99,13 +116,13 @@ async function SellerProfile({
             <Tab href={base} selected={tab === "listings"} count={profile.listingCount}>
               {T.tabListings}
             </Tab>
-            <Tab href={`${base}?tab=reviews`} selected={tab === "reviews"} count={0}>
+            <Tab href={`${base}?tab=reviews`} selected={tab === "reviews"} count={summary.count}>
               {T.tabReviews}
             </Tab>
           </Tabs>
 
           {tab === "reviews" ? (
-            <p className="type-body-m py-10 text-center text-muted">{T.noReviews}</p>
+            <ReviewSection summary={summary} reviews={reviews} />
           ) : items.length > 0 ? (
             <FeedList key={profile.id} initialItems={items} initialCursor={nextCursor} query={feedQuery(filters)} />
           ) : (

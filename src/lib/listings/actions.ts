@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { deleteObjects, objectExists, thumbKeyFor } from "@/lib/storage";
 import { parseListingForm, type ListingFormState } from "./listing-input";
+import { getBuyerCandidates, type BuyerCandidate } from "./deal";
 import { ownsPhotoKey } from "./photo-keys";
 
 // Listing writes. Order: validate input → check session + user status (+ ownership) → write.
@@ -108,9 +109,12 @@ export async function updateListing(listingId: string, _prev: ListingFormState, 
 
 export type ManageResult = { ok: true } | { ok: false; error: string };
 
-const STATUSES: ListingStatus[] = ["active", "reserved", "sold"];
+const STATUSES: ListingStatus[] = ["active", "reserved"];
 
-/** "Mark as reserved / sold / active" (Figma M25 sheet, D22 row buttons). */
+/**
+ * "Mark as reserved / active" (Figma M25 sheet, D22 row buttons, chat "Reserve").
+ * Selling goes through markListingSold ("Who bought it?"). Leaving "sold" clears the buyer.
+ */
 export async function setListingStatus(listingId: string, status: ListingStatus): Promise<ManageResult> {
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
   const session = await getSession();
@@ -119,9 +123,39 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
 
   const listing = await findOwnListing(session.user.id, listingId);
   if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
-  // TODO(chat): "Mark as sold" should ask "Who bought it?" (M26 / D23) once chats exist.
 
-  await prisma.listing.update({ where: { id: listingId }, data: { status } });
+  await prisma.listing.update({ where: { id: listingId }, data: { status, buyerId: null, soldAt: null } });
+  refresh();
+  return { ok: true };
+}
+
+/** "Who bought it?" candidates for the M26 sheet (own listing only). */
+export async function getBuyerCandidatesAction(listingId: string): Promise<{ ok: true; candidates: BuyerCandidate[] } | { ok: false; error: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please log in again." };
+  const listing = await findOwnListing(session.user.id, listingId);
+  if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
+  return { ok: true, candidates: await getBuyerCandidates(listingId, session.user.id) };
+}
+
+/**
+ * "Mark as sold" (M26): buyerId = someone who chatted about this listing, or null for "Someone outside".
+ * A buyer that isn't one of the listing's chats is rejected (can't pick a random user).
+ */
+export async function markListingSold(listingId: string, buyerId: string | null): Promise<ManageResult> {
+  if (buyerId !== null && typeof buyerId !== "string") return { ok: false, error: "Pick a buyer." };
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please log in again." };
+  if (session.user.status === "suspended") return { ok: false, error: SUSPENDED };
+
+  const listing = await findOwnListing(session.user.id, listingId);
+  if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
+  if (buyerId) {
+    const candidates = await getBuyerCandidates(listingId, session.user.id);
+    if (!candidates.some((c) => c.buyerId === buyerId)) return { ok: false, error: "Pick someone who chatted with you about this item." };
+  }
+
+  await prisma.listing.update({ where: { id: listingId }, data: { status: "sold", buyerId, soldAt: new Date() } });
   refresh();
   return { ok: true };
 }
