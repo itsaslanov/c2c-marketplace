@@ -27,11 +27,12 @@ export function Badge({
   return <span className={cn(base, tones[tone], className)}>{children}</span>;
 }
 
-export function KakaoVerifiedBadge({ className }: { className?: string }) {
+/** Badge/Kakao verified. `short`: the "Verified" pill next to a name on My page (M24, padding 2/6). */
+export function KakaoVerifiedBadge({ short = false, className }: { short?: boolean; className?: string }) {
   return (
-    <span className={cn(base, "bg-kakao text-kakao-ink", className)}>
+    <span className={cn(base, "bg-kakao text-kakao-ink", short && "px-1.5 py-0.5", className)}>
       <KakaoSymbol />
-      Kakao verified
+      {short ? "Verified" : "Kakao verified"}
     </span>
   );
 }

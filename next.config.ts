@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // My page (Figma M24) is the same screen as M25 at /me/listings; the "Me" tab and nav avatar link to /me.
+  // A config redirect (not a page calling redirect()) so dev's instant-navigation check has nothing to render.
+  async redirects() {
+    return [{ source: "/me", destination: "/me/listings", permanent: false }];
+  },
   images: {
     remotePatterns: storageUrl
       ? [

@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { OnboardingForm } from "@/components/profile/OnboardingForm";
 import { AUTH_COPY } from "@/constants/auth";
 import { safeReturnTo } from "@/lib/return-to";
-import { requireUser } from "@/lib/session";
+import { isOnboarded, requireUser } from "@/lib/session";
 
 export const metadata = { title: "Finish your profile" };
 
@@ -24,6 +24,7 @@ async function OnboardingGate({ searchParams }: { searchParams: Promise<Record<s
   const raw = (await searchParams).next;
   const next = safeReturnTo(Array.isArray(raw) ? raw[0] : raw);
   const user = await requireUser(`/onboarding?next=${encodeURIComponent(next)}`, { allowIncomplete: true });
-  if (user.name) redirect(next); // already finished
-  return <OnboardingForm next={next} initialName="" />;
+  if (isOnboarded(user)) redirect(next); // already finished
+  // Kakao / Google sign-ups: their nickname / name is suggested; the user can change it.
+  return <OnboardingForm next={next} initialName={user.name} />;
 }
