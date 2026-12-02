@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 export function Wordmark({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("type-h2 shrink-0 text-ink-strong lowercase", className)}>
-      {siteConfig.name}
+      <img src="logo.png" className="w-[90px]" alt="kiwi" />
     </Link>
   );
 }
