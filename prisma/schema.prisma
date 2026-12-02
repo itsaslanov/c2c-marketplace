@@ -116,6 +116,10 @@ model Listing {
   district     String?
   /// Free-text meet-up spot, e.g. "Hapjeong Station". Map pin comes later (Naver Maps).
   meetSpot     String?
+  /// The meet-up place picked on the map (a public place like a station, from place search), never a GPS position.
+  /// Both set or both null; inside Korea (CHECKs in the migration).
+  meetLat      Float?
+  meetLng      Float?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   /// Soft delete: never hard delete listings.

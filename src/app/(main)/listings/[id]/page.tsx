@@ -1,3 +1,5 @@
+import { MeetMapPreview } from "@/components/listing/MeetMapPreview";
+import { mapsEnabled } from "@/lib/maps/naver";
 import { isKakaoVerified } from "@/lib/account/kakao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -144,7 +146,8 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
             <p className="type-body-s text-ink lg:type-body-m">{CONDITIONS[listing.condition].description}</p>
           </div>
 
-          {/* Meet box: card, border, radius 12, padding 12, gap 12. Map preview is a placeholder until Naver Maps. */}
+          {/* Meet box: card, border, radius 12, padding 12, gap 12. Map preview: Naver static map when the seller picked a
+              place on the map (and the keys are set), otherwise the brand-soft placeholder. */}
           <div className="flex items-center gap-3 rounded-md border border-line bg-card p-3 lg:gap-4 lg:pl-4">
             <Icon name="pin" className="text-ink" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -153,9 +156,13 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
               </span>
               {listing.meetSpot && <span className="type-body-s text-muted">{areaLabel(listing.city, listing.district)}</span>}
             </div>
-            <div className="flex h-14 w-[72px] shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand lg:h-20 lg:w-[120px] lg:rounded-md">
-              <Icon name="pin" size={20} filled />
-            </div>
+            {listing.meetSpot && listing.meetLat !== null && listing.meetLng !== null && mapsEnabled() ? (
+              <MeetMapPreview lat={listing.meetLat} lng={listing.meetLng} place={listing.meetSpot} />
+            ) : (
+              <div className="flex h-14 w-[72px] shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand lg:h-20 lg:w-[120px] lg:rounded-md">
+                <Icon name="pin" size={20} filled />
+              </div>
+            )}
           </div>
 
           {/* M2 / D2 "report link" (not on your own listing) */}
