@@ -8,6 +8,9 @@ import { requireUser } from "@/lib/session";
 import { MODERATION_COPY } from "@/constants/moderation";
 import { formatAdminDay } from "@/lib/admin/format";
 import { hasBlocked } from "@/lib/safety/blocks";
+import { isKakaoVerified } from "@/lib/account/kakao";
+import { getSellerSalesCount } from "@/lib/listings/detail";
+import { getRatingSummary } from "@/lib/reviews/queries";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
 
 export const metadata = { title: "Chat" };
@@ -30,7 +33,13 @@ async function Room({ params }: { params: Promise<{ roomId: string }> }) {
   const isSeller = room.sellerId === user.id;
   const other = isSeller ? room.buyer : room.seller;
   const initial = await pollRoom(room, user.id, 0); // latest page, marks it read
-  const iBlockedOther = await hasBlocked(user.id, other.id);
+  // D9 details pane: rating, sales, verified (desktop xl+).
+  const [iBlockedOther, rating, sales, verified] = await Promise.all([
+    hasBlocked(user.id, other.id),
+    getRatingSummary(other.id),
+    getSellerSalesCount(other.id),
+    isKakaoVerified(other.id),
+  ]);
   const photo = room.listing.photos[0]?.key;
 
   return (
@@ -45,6 +54,11 @@ async function Room({ params }: { params: Promise<{ roomId: string }> }) {
         name: other.name || T.deletedUser,
         avatarUrl: avatarUrl(other.image),
         sub: isSeller ? `${T.buyer} · ${T.memberSince(other.createdAt.getFullYear())}` : T.seller,
+        verified,
+        rating: rating.average,
+        reviewCount: rating.count,
+        sales,
+        joinedYear: other.createdAt.getFullYear(),
       }}
       listing={{
         id: room.listing.id,

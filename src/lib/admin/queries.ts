@@ -9,8 +9,9 @@ import { getRatingSummary } from "@/lib/reviews/queries";
 
 export type ReportFilter = "all" | "listing" | "user" | "hidden";
 
+// Message reports are grouped under the person ("user"), so look the slug up in every list.
 const reasonLabel = (kind: string, slug: string) =>
-  (kind === "listing" ? REPORT_REASONS.listing : REPORT_REASONS.user).find((r) => r.slug === slug)?.label ?? slug;
+  [...(kind === "listing" ? REPORT_REASONS.listing : REPORT_REASONS.user), ...REPORT_REASONS.message].find((r) => r.slug === slug)?.label ?? slug;
 
 export async function getOpenReportCount() {
   return prisma.report.count({ where: { status: "open" } });
@@ -83,13 +84,35 @@ export async function getReportQueue(filter: ReportFilter) {
 
 /** A2 detail panel for one target: reason breakdown (×N), reporter notes, and what it is. */
 export async function getReportTarget(type: "listing" | "user", targetId: string) {
-  const where = type === "listing" ? { listingId: targetId, status: "open" as const } : { reportedUserId: targetId, targetType: "user" as const, status: "open" as const };
+  const where =
+    type === "listing"
+      ? { listingId: targetId, targetType: "listing" as const, status: "open" as const }
+      : { reportedUserId: targetId, targetType: { in: ["user" as const, "message" as const] }, status: "open" as const };
   const reports = await prisma.report.findMany({
     where,
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { reason: true, details: true, createdAt: true, reporter: { select: { name: true } } },
+    select: { reason: true, details: true, createdAt: true, messageSeq: true, reporter: { select: { name: true } } },
   });
+
+  // Reported messages, with the text as first sent (kept privately when edited / deleted).
+  const seqs = [...new Set(reports.flatMap((r) => (r.messageSeq !== null ? [r.messageSeq] : [])))];
+  const messageRows = seqs.length
+    ? await prisma.message.findMany({
+        where: { seq: { in: seqs } },
+        orderBy: { seq: "asc" },
+        select: { seq: true, body: true, originalBody: true, editedAt: true, deletedAt: true, createdAt: true, roomId: true },
+      })
+    : [];
+  const messages = messageRows.map((m) => ({
+    seq: Number(m.seq),
+    text: m.originalBody ?? m.body,
+    current: m.deletedAt ? null : m.originalBody !== null ? m.body : undefined,
+    edited: m.editedAt !== null,
+    deleted: m.deletedAt !== null,
+    at: m.createdAt,
+    roomId: m.roomId,
+  }));
 
   const breakdown = new Map<string, number>();
   for (const r of reports) breakdown.set(r.reason, (breakdown.get(r.reason) ?? 0) + 1);
@@ -102,11 +125,11 @@ export async function getReportTarget(type: "listing" | "user", targetId: string
       select: { id: true, title: true, price: true, category: true, createdAt: true, photos: { orderBy: { position: "asc" }, take: 1, select: { key: true } }, hiddenAt: true, hiddenReason: true, deletedAt: true, seller: { select: { id: true, name: true, createdAt: true } } },
     });
     if (!listing) return null;
-    return { type, reasons, notes, count: reports.length, listing, user: listing.seller };
+    return { type, reasons, notes, count: reports.length, listing, user: listing.seller, messages: [] };
   }
   const user = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true, name: true, createdAt: true, status: true, suspendedUntil: true } });
   if (!user) return null;
-  return { type, reasons, notes, count: reports.length, listing: null, user };
+  return { type, reasons, notes, count: reports.length, listing: null, user, messages };
 }
 
 /** A4 Users table. */

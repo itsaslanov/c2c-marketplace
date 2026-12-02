@@ -1,3 +1,5 @@
+import { CHAT_COPY } from "@/constants/chat";
+import { formatListingPrice } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { avatarUrl } from "@/lib/storage";
 
@@ -13,7 +15,7 @@ export async function getBuyerCandidates(listingId: string, sellerId: string): P
       id: true,
       buyerId: true,
       buyer: { select: { name: true, image: true } },
-      messages: { orderBy: { seq: "desc" }, take: 1, select: { kind: true, body: true, offerAmount: true } },
+      messages: { orderBy: { seq: "desc" }, take: 1, select: { kind: true, body: true, offerAmount: true, deletedAt: true } },
     },
   });
   return rooms.map((r) => {
@@ -23,7 +25,13 @@ export async function getBuyerCandidates(listingId: string, sellerId: string): P
       roomId: r.id,
       name: r.buyer.name,
       avatarUrl: avatarUrl(r.buyer.image),
-      lastMessage: last ? (last.kind === "offer" ? `Offer: ₩${(last.offerAmount ?? 0).toLocaleString("en-US")}` : last.body) : "",
+      lastMessage: !last
+        ? ""
+        : last.kind === "offer"
+          ? `${CHAT_COPY.offerTag}: ${formatListingPrice(last.offerAmount ?? 0)}`
+          : last.deletedAt
+            ? CHAT_COPY.deletedMessage
+            : last.body,
     };
   });
 }

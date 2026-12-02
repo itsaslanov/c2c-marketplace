@@ -1,6 +1,7 @@
 import { siteConfig } from "@/config/site";
 import { EMAIL_CODE } from "@/constants/auth";
 import { MODERATION } from "@/constants/admin";
+import { NOTIFICATIONS } from "@/constants/notifications";
 import { ACCOUNT_DELETION } from "@/constants/profile";
 import { CONTACT, CONTACT_SENTENCE, type LegalDoc } from "./types";
 
@@ -52,6 +53,8 @@ export const PRIVACY: LegalDoc = {
             "Listings: title, description, price, condition, category, photos, area and an optional meet-up spot that you type.",
             "Chat messages and price offers, items you save, reviews you give and receive, who you marked as the buyer of a sold item, people you block, and reports you send or that are made about you.",
             "Moderation records: warnings, suspensions, bans and hidden content, with the reason.",
+            "If you edit or delete a chat message, the other person sees the new text or \"This message was deleted\", but we keep the text as you first sent it, privately, so a report about that message can still be checked. Only our moderators see it, and only when the message is reported.",
+            "Notifications we show you in the app (for example a new message, an offer, a review or a price drop on an item you saved). They only point to the message, listing or review; they don't copy its text.",
           ],
         },
         "Automatically, to keep you signed in and protect the service:",
@@ -123,9 +126,11 @@ export const PRIVACY: LegalDoc = {
             `Login codes: they expire after ${EMAIL_CODE.expiresInSeconds / 60} minutes and are stored only in scrambled (hashed) form.`,
             "Sign-in sessions (with IP address and browser type): until you log out or the session expires after 7 days without use.",
             "Login-code limit counters: a few minutes, until the limit window ends.",
+            `Notifications: until you delete your account; ones you've already read are deleted after ${NOTIFICATIONS.keepDays} days.`,
+            "The original text of a chat message you edited or deleted: as long as the message exists, and wiped when your account is deleted.",
           ],
         },
-        `When you delete your account, it is hidden and you are logged out everywhere straight away. You can restore it by logging in within ${ACCOUNT_DELETION.graceDays} days. After that we permanently delete your name, email address, profile photo, area, your listings' text and photos, your saved items and your logins (including any linked Kakao or Google account).`,
+        `When you delete your account, it is hidden and you are logged out everywhere straight away. You can restore it by logging in within ${ACCOUNT_DELETION.graceDays} days. After that we permanently delete your name, email address, profile photo, area, your listings' text and photos, your saved items, your notifications and your logins (including any linked Kakao or Google account).`,
         "Some records stay after that, without your name, because other people rely on them: messages you sent in chats (shown as from a deleted user, for as long as the other person's chat exists), reviews you wrote, and reports and moderation records. We keep moderation records to protect other users, for example to stop someone who was banned from coming back, and to handle disputes and lawful requests.",
         "If a law requires us to keep certain records for longer, we keep only those, separately from other data, only for the required time, and we list them here.",
       ],

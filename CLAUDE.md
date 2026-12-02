@@ -77,6 +77,10 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
   with a name still finish it. No OAuth tokens or provider photos are stored. Setup: `docs/social-login-setup.md`.
 - Done: Settings → Logged-in devices: lists the user's sessions (browser + OS from the user agent, "This device",
   last active), log out one device or all others (`src/lib/account/sessions.ts`, deletes Session rows; no IPs shown).
+- Done (branch feat/chat-actions-notifications): message menu (M9/D9: edit within 15 min, copy, delete for everyone
+  any time, report message), editing bar (M10), desktop chat details pane (D9, xl+: person card, stay safe, mute,
+  block, report). In-app notifications (M33 page, D29 dropdown, bell badge polling): message (one per chat), offer,
+  offer reply, review request, review received, price drop on saved items, warning. `src/lib/notifications/`.
 - Next: see todo-task.md.
 - After test mode: map.
   Keep this list updated as work is finished.
@@ -109,7 +113,7 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 | Email codes | Resend |
 | Photos | Supabase Storage via its S3 API (`@aws-sdk/client-s3`, presigned PUT from the browser), all in `src/lib/storage.ts`. Switch to Cloudflare R2 later by changing only `.env`. DB stores only the object key. |
 | Map | Naver Maps |
-| Chat | Polling for v1 (decided): `usePolling` hook (pauses when the tab is hidden, backs off 3s → 30s while idle), optimistic sends with `clientId`, incremental fetch by `Message.seq`. Can move to real-time later without schema changes. |
+| Chat | Polling for v1 (decided): `usePolling` hook (pauses when the tab is hidden, backs off 3s → 30s while idle), optimistic sends with `clientId`, incremental fetch by `Message.seq` plus messages changed since the previous poll's `serverTime` (`Message.updatedAt`: edits, deletes, offer replies). Can move to real-time later without schema changes. |
 | Validation | `TODO: decide` (suggested: Zod, validated on the server for every input) |
 | Hosting | Vercel, functions region `hnd1` Tokyo (next to the DB; set in `vercel.json`). Production deploys from `main`, other branches get previews. |
 | Verified badge | Linking a Kakao account ("Link Kakao to sell"). No SMS, no phone verification. |
@@ -220,6 +224,14 @@ src/
 - `Message`: `seq` BigInt autoincrement (poll "after seq N", plus a 15s overlap for out-of-order commits),
   `kind` text|offer, `offerAmount` + `offerStatus` (pending/accepted/declined, 24h expiry), `clientId` unique per sender.
   Accept/decline is a compare-and-set: only the recipient, only while pending and unexpired.
+- Message edits (decided): text only (CHECK), edit within `CHAT_CONFIG.editMinutes` (15), delete for everyone any time
+  (`deletedAt`, body sent as ""). The first version is kept in `originalBody`, never sent to browsers; admins see it in
+  the A2 detail when the message is reported (`Report.targetType` message + `messageSeq`, grouped under the person).
+  Purge wipes the sender's `originalBody`. `ChatRoom.buyerMuted` / `sellerMuted` = "Mute notifications".
+- `Notification` (in-app only, decided): recipient, `type`, references only (actor, room, messageSeq, listing, review),
+  never text: titles/previews are built when shown (`getNotifications`). Chat messages collapse into one row per chat
+  (`groupKey` "room:<id>", unique per user); opening the chat marks it read. Created by `src/lib/notifications/notify.ts`
+  after the action's own write (a failure never breaks the action). Read ones older than 90 days go in the daily purge.
 - `Favorite`: composite PK (userId, listingId) + index on listingId. Save counts via `_count`; the viewer's saved
   state per page with `getSavedIds()` (one query per page, never per card). Can't save your own listing.
 - Listing also has `buyerId` (picked in "Who bought it?", only someone who chatted about it; null = outside the app)

@@ -14,6 +14,8 @@ export const CHAT_CONFIG = {
   offerTtlHours: 24,
   roomPageSize: 50,
   listPageSize: 50,
+  /** Text messages can be edited for this long after sending (decided); deleting works any time. */
+  editMinutes: 15,
 } as const;
 
 export const CHAT_COPY = {
@@ -66,6 +68,36 @@ export const CHAT_COPY = {
   offerNote: (name: string) => `${name} can accept, counter or decline. You'll get a message when they reply.`,
   sendOffer: "Send offer",
   listedBy: (price: string, name: string) => `Listed at ${price} · ${name}`,
+  // Message menu (M9 / D9) + editing (M10)
+  edit: "Edit",
+  copy: "Copy",
+  copyText: "Copy text",
+  copied: "Copied",
+  delete: "Delete",
+  deleteForEveryone: "Delete for everyone",
+  deleteConfirm: "Delete this message for everyone?",
+  report: "Report",
+  messageActions: "Message actions",
+  more: "More",
+  edited: (time: string) => `Edited · ${time}`,
+  deletedMessage: "This message was deleted",
+  editMessage: "Edit message",
+  editing: "Editing…",
+  cancelEdit: "Cancel editing",
+  save: "Save",
+  // D9 details pane
+  viewProfile: "View profile",
+  reviewsCount: (n: number) => `${n} review${n === 1 ? "" : "s"}`,
+  noReviews: "No reviews yet",
+  statSales: "Sales",
+  statJoined: "Joined",
+  staySafe: "Stay safe",
+  safetyTips: ["Meet in a busy public place, like a station.", "Check the item before you pay.", "Never send money in advance."],
+  mute: "Mute notifications",
+  unmute: "Unmute notifications",
+  blockName: (name: string) => `Block ${name}`,
+  unblockName: (name: string) => `Unblock ${name}`,
+  reportName: (name: string) => `Report ${name}`,
   errors: {
     login: "Please log in again.",
     suspended: "Your account is suspended, so you can't chat.",
@@ -76,6 +108,8 @@ export const CHAT_COPY = {
     notNegotiable: "This seller isn't taking offers.",
     amount: "Enter an amount.",
     offerGone: "This offer can't be changed anymore.",
+    editWindow: "Messages can only be edited in the first 15 minutes.",
+    cantChange: "This message can't be changed.",
     generic: "Something went wrong. Try again.",
   },
 } as const;

@@ -53,6 +53,10 @@ export const ADMIN_COPY = {
   whyReported: "Why people reported it",
   reporterNotes: "Reporter notes",
   noNotes: "No notes.",
+  reportedMessages: "Reported messages",
+  // Shown only to admins: the text as first sent (Message.originalBody), then what the chat shows now.
+  messageDeleted: "Deleted by the sender",
+  messageEditedTo: (text: string) => `Edited to: “${text}”`,
   internalNote: "Internal note",
   internalHint: "Only admins can see this. Why are you taking this action?",
   dismiss: "Dismiss",

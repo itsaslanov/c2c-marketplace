@@ -20,33 +20,34 @@
 - 🚩 **Reports + blocking**: report listings / users, block from profile or chat, Blocked users in settings
 - 🧑‍💼 **Admin**: dashboard, reports queue, listings, users + user detail (warn / suspend / ban / lift), reviews (swap +
   abusive-word flags), audit log, auto-hide after 3 reports, warned / suspended banners for users
-- 📄 **Terms, Privacy, Community rules** (draft): linked from login, onboarding, footer, settings, banners
+- 📄 **Terms, Privacy, Community rules**: linked from login, onboarding, footer, settings, banners
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 - 🚀 **Hosting**: Vercel (`test.oaziz.cc`, functions in Tokyo next to the DB), verified Resend domain, daily purge cron,
   Vercel in the Privacy Policy
 - ✨ **Polish**: SVG logo + favicon, loading skeletons on every page, faster images and nav session
 - 📄 **Legal texts final**: Terms / Privacy / Rules reviewed against Korean law, contact email, draft notice off,
   "not a party to sales" notice, daily cleanup of expired sessions / codes
-- 🟡 **Kakao + Google login** (code): sign in with either, same email = same account, "Link Kakao to sell",
-  Verified badges, Settings → Verification, Logged-in devices. Kakao + Google apps created and tested locally
+- 🟡 **Kakao + Google login**: sign in with either, same email = same account, "Link Kakao to sell",
+  Verified badges, Settings → Verification, Logged-in devices. Live on `test.oaziz.cc` (PR #18 + #19), tested
+- 🔁 **Small fix**: `/me` → `/me/listings` redirect moved to `next.config.ts` (no more dev "instant" error)
+- ✏️ **Chat message actions**: edit (15 min), copy, delete for everyone, report message, desktop details pane
+  (mute, block, report); edits / deletes / offer replies now reach the other person without a reload
+- 🔔 **Notifications**: bell with unread badge, M33 page, D29 dropdown: messages, offers, offer replies, review
+  requests, reviews, price drops on saved items, warnings
 
 ## 🎯 Next session
 
-1. 🔀 Merge the `feat/social-login` PR, then test Kakao + Google login on `test.oaziz.cc`.
-2. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
 
-## 🚧 Next up
+
+## 🔮 Later
+- 🗺️ Naver Maps for meet-up spots, "Use my current location"
+- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), top-nav search keeps your words
+
+1. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
 
 - 🔎 **Legal follow-ups**: individual seller verification for disputes (E-Commerce Act Art. 20(2), Kakao link helps),
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
   Communications Secrets Protection Act applies. Get a real lawyer's review before monetizing.
-
-## 🔮 Later
-
-- ✏️ Edit / delete / report chat messages (M9 / M10), chat details pane on desktop
-- 🔔 Notifications (M33 / D29): new messages, offers, price drops
-- 🗺️ Naver Maps for meet-up spots, "Use my current location"
-- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), top-nav search keeps your words
 
 ## 🧭 Daily routine
 

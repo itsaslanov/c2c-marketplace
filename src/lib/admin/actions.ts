@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { ADMIN_COPY, MODERATION } from "@/constants/admin";
 import type { AdminActionType, Prisma } from "@/generated/prisma/client";
+import { notifyWarning } from "@/lib/notifications/notify";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 
@@ -48,6 +49,7 @@ export async function moderateUser(userId: string, move: UserMove, note: string)
     prisma.user.update({ where: { id: userId }, data: userChange(move) }),
     log(admin, action, "user", userId, user.name, cleanNote(note)),
   ]);
+  if (move === "warn") await notifyWarning(userId); // "You received a warning" (M33)
   refresh();
   return { ok: true };
 }
@@ -87,7 +89,11 @@ export async function decideReports(input: { type: "listing" | "user"; targetId:
   if (!user || (type === "listing" && !listing)) return { ok: false, error: E.notFound };
   if (user.id === admin && decision !== "dismiss") return { ok: false, error: E.self };
 
-  const reportsWhere = type === "listing" ? { listingId: targetId, status: "open" as const } : { reportedUserId: targetId, targetType: "user" as const, status: "open" as const };
+  // A "user" target also covers reports about their messages (the A2 queue groups those under the person).
+  const reportsWhere =
+    type === "listing"
+      ? { listingId: targetId, targetType: "listing" as const, status: "open" as const }
+      : { reportedUserId: targetId, targetType: { in: ["user" as const, "message" as const] }, status: "open" as const };
   const now = new Date();
   const ops: Prisma.PrismaPromise<unknown>[] = [
     prisma.report.updateMany({ where: reportsWhere, data: { status: decision === "dismiss" ? "dismissed" : "resolved", resolvedAt: now } }),
@@ -108,6 +114,7 @@ export async function decideReports(input: { type: "listing" | "user"; targetId:
   }
 
   await prisma.$transaction(ops);
+  if (decision === "warn") await notifyWarning(user.id);
   refresh();
   return { ok: true };
 }

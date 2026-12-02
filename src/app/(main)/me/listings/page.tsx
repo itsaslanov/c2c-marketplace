@@ -1,3 +1,4 @@
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { isKakaoVerified } from "@/lib/account/kakao";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -6,7 +7,6 @@ import { MyListingsSkeleton } from "@/components/loading/skeletons";
 import { MyListingRow } from "@/components/me/MyListingRow";
 import { ProfileSummary } from "@/components/me/ProfileSummary";
 import { buttonStyles } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 import { Tab, Tabs } from "@/components/ui/Tabs";
 import { MY_LISTINGS_COPY as T } from "@/constants/listings";
 import { MY_LISTING_TABS, getMyListingCounts, getMyListings, parseMyListingTab } from "@/lib/listings/mine";
@@ -46,9 +46,7 @@ async function MyListings({ searchParams }: { searchParams: Promise<Record<strin
       {/* M25 header: "Me" (H1) + bell */}
       <header className="flex items-center justify-between px-6 pt-3 pb-2 lg:hidden">
         <h1 className="type-h1 text-ink-strong">{T.pageTitle}</h1>
-        <Link href="/me/notifications" className="-mr-2.5 flex size-11 items-center justify-center text-ink">
-          <Icon name="bell" label="Notifications" />
-        </Link>
+        <NotificationBell variant="link" className="-mr-2.5" />
       </header>
 
       <div className="flex flex-col gap-5 px-6 pt-3 pb-3 lg:page-container lg:flex-row lg:items-start lg:gap-8 lg:pt-10 lg:pb-24">
