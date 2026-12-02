@@ -29,7 +29,7 @@ Only these three are in use right now. Build nothing else unless I ask.
    Test mode: send from Resend's `onboarding@resend.dev`; it only delivers to my own
    Resend account email until a domain is verified.
 
-**Later (not now):** Kakao + Google login, Kakao verified badge, Cloudflare R2 (only if we outgrow Supabase Storage),
+**Later (not now):** Cloudflare R2 (only if we outgrow Supabase Storage),
 Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their packages or env vars yet.
 
 ## Status
@@ -70,8 +70,15 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
   Linked from login, onboarding consent, desktop footer, settings and the warned / suspended banners.
 - Done: hosting on Vercel (`test.oaziz.cc`), verified Resend domain, `vercel.json` (functions in `hnd1` Tokyo next to
   the DB, daily purge cron), Vercel added to the Privacy Policy.
+- Done (branch feat/social-login): Kakao + Google login (Better Auth `socialProviders`, on only when their keys are set,
+  `src/lib/social-providers.ts`), auto-link on the same email, "Link Kakao to sell" (M17/D16 card on /listings/new +
+  `createListing` check, `canSell` in `src/lib/account/kakao.ts`), Settings → Verification row, Kakao verified badges
+  (listing seller row, profile, My page, settings). Onboarding = `termsAcceptedAt` set (`isOnboarded`), so social sign-ups
+  with a name still finish it. No OAuth tokens or provider photos are stored. Setup: `docs/social-login-setup.md`.
+- Done: Settings → Logged-in devices: lists the user's sessions (browser + OS from the user agent, "This device",
+  last active), log out one device or all others (`src/lib/account/sessions.ts`, deletes Session rows; no IPs shown).
 - Next: see todo-task.md.
-- After test mode: Kakao/Google → map → chat → admin.
+- After test mode: map.
   Keep this list updated as work is finished.
 
 ## Commands
@@ -145,9 +152,9 @@ NEXT_PUBLIC_STORAGE_PUBLIC_URL
 CRON_SECRET (deploy: protects the purge route)
 DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal (any email works, e.g. demo-seller@example.com)
 
+KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   # optional: each provider is on when both are set
+
 # Later
-KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET
-GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 NEXT_PUBLIC_NAVER_MAP_CLIENT_ID
 ```
 Only `NEXT_PUBLIC_*` values may reach the browser.
@@ -172,7 +179,7 @@ src/
       users/[id]/           seller profile      M13 / D12
       area/                 area picker         M37
       chat/, chat/[roomId]/ chats + room        M29 M35 M27 / D3 D8 D9 D24
-      me/                   login required: page, listings, saved, notifications, settings
+      me/                   login required: listings, saved, notifications, settings (/me → /me/listings in next.config.ts)
     (auth)/                 no navbar, centered
       login/, login/code/, onboarding/          M14–M16 / D13–D15
     admin/                  sidebar shell, role = admin   A1–A7
@@ -250,8 +257,9 @@ src/
   pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).
 - Users have `role` (user/admin) and `status` (active/warned/suspended). Admin pages: `requireAdmin()` (404 for others).
   Warned/suspended users see a status banner; suspended users can't chat or post.
-- Selling requires a linked Kakao account. `TODO: decide` whether buying/chatting also requires it.
-- If an email login and a Kakao/Google account share the same email: `TODO: decide` (auto-link or not).
+- Selling requires a linked Kakao account (decided: selling only; browsing, saving, chatting and offers don't).
+  Enforced only when the Kakao keys are set (otherwise nobody could sell). Linking may use a different email.
+- Same email on an email login and a Kakao/Google account (decided): auto-link into one user (`trustedProviders`).
 - Users can report listings/users/messages and block users. Blocked users can't message you.
 - Every admin action is written to an `AdminAction` audit table.
 - Avatars: default user icon when no photo (not initials).

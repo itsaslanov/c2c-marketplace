@@ -9,6 +9,8 @@ type SettingsRowProps = {
   label: string;
   value: React.ReactNode;
   badge?: React.ReactNode;
+  /** Extra line under the value (Body/S muted), e.g. the Verification row's note. */
+  hint?: string;
   /** Right-side action, e.g. <button>Change</button>. */
   action?: React.ReactNode;
   /** Makes the whole row a link with a chevron. */
@@ -16,7 +18,7 @@ type SettingsRowProps = {
   className?: string;
 };
 
-export function SettingsRow({ label, value, badge, action, href, className }: SettingsRowProps) {
+export function SettingsRow({ label, value, badge, hint, action, href, className }: SettingsRowProps) {
   const content = (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -25,6 +27,7 @@ export function SettingsRow({ label, value, badge, action, href, className }: Se
           <span className="type-body-m truncate text-ink-strong">{value}</span>
           {badge}
         </span>
+        {hint && <span className="type-body-s text-muted">{hint}</span>}
       </div>
       {action && <div className="type-label-m shrink-0 text-ink">{action}</div>}
       {href && <Icon name="chevron-right" size={20} className="text-muted" />}

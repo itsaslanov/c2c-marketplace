@@ -7,6 +7,9 @@ import { EMAIL_CODE } from "@/constants/auth";
 import { consumeEmailCodeQuota } from "@/lib/auth-email-limit";
 import { sendLoginCode } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { socialProviderConfig } from "@/lib/social-providers";
+
+const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null };
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -18,6 +21,33 @@ export const auth = betterAuth({
       status: { type: "string", input: false },
       deletionRequestedAt: { type: "date", required: false, input: false },
       suspendedUntil: { type: "date", required: false, input: false },
+      // Set by onboarding (consent record). Null = onboarding not finished: requireUser sends them there.
+      termsAcceptedAt: { type: "date", required: false, input: false },
+    },
+  },
+
+  // Kakao + Google, only those whose keys are set (src/lib/social-providers.ts).
+  socialProviders: socialProviderConfig(),
+
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Same email as an existing account (e.g. an email-code login) → the same user, Kakao/Google attached to it.
+      // Safe: both only return verified emails, and email-code users proved they own the address.
+      trustedProviders: ["kakao", "google"],
+      // "Link Kakao to sell" from settings / the sell page: the Kakao email may differ from the login email.
+      allowDifferentEmails: true,
+      // Linking never overwrites the name or photo the user chose.
+      updateUserInfoOnLink: false,
+    },
+  },
+
+  databaseHooks: {
+    // We only need "this person owns that Kakao/Google account", never to call their APIs later,
+    // so their access / refresh / ID tokens are not stored at all (PIPA: collect only what's needed).
+    account: {
+      create: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
+      update: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
     },
   },
 

@@ -1,3 +1,4 @@
+import { isKakaoVerified } from "@/lib/account/kakao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -61,12 +62,13 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   if (viewerId && viewerId !== listing.sellerId && (await isBlockedBetween(viewerId, listing.sellerId))) notFound();
   // Hidden by moderation: only the seller and admins can still open it.
   if (listing.hiddenAt && viewerId !== listing.sellerId && session?.user.role !== "admin") notFound();
-  const [salesCount, more, saveCount, savedByViewer, sellerRating] = await Promise.all([
+  const [salesCount, more, saveCount, savedByViewer, sellerRating, sellerVerified] = await Promise.all([
     getSellerSalesCount(listing.sellerId),
     getMoreFromSeller(listing.sellerId, listing.id, now, viewerId),
     prisma.favorite.count({ where: { listingId: listing.id } }),
     viewerId ? prisma.favorite.findUnique({ where: { userId_listingId: { userId: viewerId, listingId: listing.id } }, select: { userId: true } }) : null,
     getRatingSummary(listing.sellerId),
+    isKakaoVerified(listing.sellerId),
   ]);
 
   const isOwner = session?.user.id === listing.sellerId;
@@ -105,6 +107,7 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
             href={`/users/${listing.seller.id}`}
             name={listing.seller.name}
             avatarUrl={avatarUrl(listing.seller.image)}
+            verified={sellerVerified}
             rating={sellerRating.average}
             reviewCount={sellerRating.count}
             salesCount={salesCount}

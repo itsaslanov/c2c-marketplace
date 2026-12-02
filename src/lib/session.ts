@@ -29,15 +29,20 @@ export async function requireAdmin(returnTo: string) {
 
 /**
  * Logged-in user, or redirect to /login and come back to `returnTo` afterwards.
- * Users who haven't finished onboarding (no display name yet) go to /onboarding first,
- * unless `allowIncomplete` (the onboarding page itself).
+ * Users who haven't finished onboarding go to /onboarding first, unless `allowIncomplete` (the onboarding page itself).
+ * "Finished" = terms accepted, not "has a name": Kakao / Google sign-ups arrive with a name already.
  */
 export async function requireUser(returnTo: string, { allowIncomplete = false }: { allowIncomplete?: boolean } = {}) {
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
   // Account scheduled for deletion: offer to restore it before anything else.
   if (session.user.deletionRequestedAt) redirect("/account/restore");
-  if (!allowIncomplete && !session.user.name) redirect(`/onboarding?next=${encodeURIComponent(returnTo)}`);
+  if (!allowIncomplete && !isOnboarded(session.user)) redirect(`/onboarding?next=${encodeURIComponent(returnTo)}`);
   return session.user;
 }
 
+
+/** Onboarding done: display name set and Terms + Privacy Policy accepted (the consent record). */
+export function isOnboarded(user: { name: string; termsAcceptedAt?: Date | null }) {
+  return Boolean(user.name && user.termsAcceptedAt);
+}

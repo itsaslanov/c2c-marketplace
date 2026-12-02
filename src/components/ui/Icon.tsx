@@ -16,6 +16,7 @@ import {
   House,
   Image,
   Languages,
+  Laptop,
   MapPin,
   MessageCircle,
   Pencil,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
+  Smartphone,
   Star,
   Tag,
   Trash2,
@@ -75,6 +77,9 @@ const icons = {
   check: Check,
   eye: Eye,
   flag: Flag,
+  // Not in Figma: Settings → Logged-in devices.
+  laptop: Laptop,
+  phone: Smartphone,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

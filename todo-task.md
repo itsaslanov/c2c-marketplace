@@ -27,10 +27,12 @@
 - ✨ **Polish**: SVG logo + favicon, loading skeletons on every page, faster images and nav session
 - 📄 **Legal texts final**: Terms / Privacy / Rules reviewed against Korean law, contact email, draft notice off,
   "not a party to sales" notice, daily cleanup of expired sessions / codes
+- 🟡 **Kakao + Google login** (code): sign in with either, same email = same account, "Link Kakao to sell",
+  Verified badges, Settings → Verification. Turns on when the keys are set (`docs/social-login-setup.md`)
 
 ## 🎯 Next session
 
-1. 🟡 Kakao + Google login (see Later).
+1. 🔑 Create the Kakao + Google apps (`docs/social-login-setup.md`), put the keys in `.env` + Vercel, test both logins.
 
 ## 🚧 Next up
 
@@ -40,7 +42,6 @@
 
 ## 🔮 Later
 
-- 🟡 Kakao + Google login, "Link Kakao to sell" verified badge
 - ✏️ Edit / delete / report chat messages (M9 / M10), chat details pane on desktop
 - 🔔 Notifications (M33 / D29): new messages, offers, price drops
 - 🗺️ Naver Maps for meet-up spots, "Use my current location"

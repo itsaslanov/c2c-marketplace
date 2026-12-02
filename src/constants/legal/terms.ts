@@ -31,7 +31,8 @@ export const TERMS: LegalDoc = {
           list: [
             `You must be at least ${L.minimumAge} years old.`,
             "If you're under 19, you're a minor under Korean law: ask a parent or guardian before buying or selling. A deal a minor makes without their agreement may be cancelled under the Civil Act.",
-            "One account per person, for personal use. Use your own email address and keep access to it safe: we sign you in with a 6-digit code sent to that address.",
+            "One account per person, for personal use. Use your own email address and keep access to it safe: we sign you in with a 6-digit code sent to that address, or through your own Kakao or Google account if you choose.",
+            "To post listings you need to link your own Kakao account. One Kakao account can be linked to only one account here.",
             "Give a display name and area that are true and not misleading. Don't pretend to be someone else.",
             "You are responsible for what happens in your account. If you think someone else is using it, tell us straight away.",
           ],
