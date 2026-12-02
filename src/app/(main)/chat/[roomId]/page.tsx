@@ -35,6 +35,7 @@ async function Room({ params }: { params: Promise<{ roomId: string }> }) {
       meId={user.id}
       isSeller={isSeller}
       other={{
+        id: other.id,
         name: other.name || T.deletedUser,
         avatarUrl: avatarUrl(other.image),
         sub: isSeller ? `${T.buyer} · ${T.memberSince(other.createdAt.getFullYear())}` : T.seller,
