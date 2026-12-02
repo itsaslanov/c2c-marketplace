@@ -57,9 +57,12 @@ async function MyListings({ searchParams }: { searchParams: Promise<Record<strin
             <Link href="/listings/new" className="type-label-m text-brand lg:hidden">
               {T.sellLink}
             </Link>
-            <Link href="/listings/new" className={buttonStyles({ size: "m", className: "hidden w-[120px] lg:inline-flex" })}>
-              {T.sell}
-            </Link>
+            {/* D22 button. The wrapper hides it on mobile: `hidden` on the button itself loses to its inline-flex. */}
+            <div className="hidden lg:block">
+              <Link href="/listings/new" className={buttonStyles({ size: "m", className: "w-[120px]" })}>
+                {T.sell}
+              </Link>
+            </div>
           </div>
 
           <Tabs>
