@@ -1,12 +1,14 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { auth } from "./auth";
 import { prisma } from "./prisma";
 
 // Server-side session helpers. These are the real auth checks;
 // src/proxy.ts only does a fast cookie check to redirect early.
 
-export async function getSession() {
+/** Cached per request: the nav avatar and the page can both call it with one session lookup. */
+export const getSession = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   // A timed suspension ("Suspend 7 days") that has ended lifts itself on the user's next request.
   const until = session?.user.suspendedUntil ? new Date(session.user.suspendedUntil) : null;
@@ -16,7 +18,7 @@ export async function getSession() {
     session.user.suspendedUntil = null;
   }
   return session;
-}
+});
 
 /** Logged-in admin (role = admin), or a 404 for everyone else so the admin area doesn't reveal itself. */
 export async function requireAdmin(returnTo: string) {

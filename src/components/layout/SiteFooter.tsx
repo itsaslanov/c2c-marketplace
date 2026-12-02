@@ -13,7 +13,7 @@ export function SiteFooter() {
         </p>
         <nav className="flex gap-6">
           {FOOTER_LINKS.map((link) => (
-            <Link key={link.label} href={link.href} className="type-body-s text-muted hover:text-ink">
+            <Link key={link.label} href={link.href} prefetch={false} className="type-body-s text-muted hover:text-ink">
               {link.label}
             </Link>
           ))}
