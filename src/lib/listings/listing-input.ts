@@ -1,5 +1,6 @@
 // Parse + validate the listing form (sell form and edit form share it).
 // Plain module (not "use server"), so it isn't exposed as an endpoint.
+import { isInKorea } from "@/constants/maps";
 import { getCity, isValidArea } from "@/constants/areas";
 import { isCategorySlug, type CategorySlug } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
@@ -24,6 +25,9 @@ export type ListingInput = {
   city: string;
   district: string | null;
   meetSpot: string | null;
+  /** Coordinates of a meet-up place picked from place search (both or neither; only with a meetSpot). */
+  meetLat: number | null;
+  meetLng: number | null;
   /** In display order, first = cover. Not verified here (needs the session + storage). */
   photoKeys: string[];
 };
@@ -46,6 +50,10 @@ export function parseListingForm(
   const city = text(data, "city");
   const district = text(data, "district") || null;
   const meetSpot = text(data, "meetSpot") || null;
+  // Hidden inputs from MeetSpotPicker. Kept only with a spot name and inside Korea; anything else is dropped.
+  const lat = Number(text(data, "meetLat"));
+  const lng = Number(text(data, "meetLng"));
+  const coords = meetSpot && text(data, "meetLat") && text(data, "meetLng") && isInKorea(lat, lng) ? { lat, lng } : null;
 
   const categorySlug = isCategorySlug(category) ? category : undefined;
   const conditionLevel = Object.hasOwn(CONDITIONS, condition) ? (condition as ConditionLevel) : undefined;
@@ -81,6 +89,8 @@ export function parseListingForm(
       city,
       district,
       meetSpot,
+      meetLat: coords?.lat ?? null,
+      meetLng: coords?.lng ?? null,
       photoKeys,
     },
   };

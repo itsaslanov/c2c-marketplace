@@ -5,6 +5,7 @@ import { ListingForm, ListingFormMobileHeader } from "@/components/listing/Listi
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { LISTING_COPY as T } from "@/constants/listings";
 import { canSell } from "@/lib/account/kakao";
+import { mapsEnabled, placeSearchEnabled } from "@/lib/maps/naver";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Sell an item" };
@@ -42,5 +43,5 @@ async function SellGate() {
   if (!(await canSell(user.id))) {
     return <LinkKakaoCard returnTo="/listings/new" className="mx-auto max-w-[440px] lg:border lg:border-line" />;
   }
-  return <ListingForm />;
+  return <ListingForm maps={{ map: mapsEnabled(), search: placeSearchEnabled() }} />;
 }
