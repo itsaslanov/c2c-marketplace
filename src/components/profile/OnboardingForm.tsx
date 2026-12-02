@@ -9,6 +9,7 @@ import { PROFILE_COPY as T, PROFILE_LIMITS } from "@/constants/profile";
 import { completeOnboarding, type OnboardingState } from "@/lib/profile/actions";
 import { AreaSelects } from "./AreaSelects";
 import { AvatarPicker } from "./AvatarPicker";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 // Figma M16 / D15 · Finish profile. Column gap 20: heading (H1 + Body/M muted) · photo (80, optional) ·
 // Display name · Your area · agree checkbox (Body/S) · "Create account" (Primary L).
@@ -60,7 +61,11 @@ export function OnboardingForm({ next, initialName }: { next: string; initialNam
         </fieldset>
 
         <div className="flex flex-col gap-1">
-          <Checkbox name="agree" label={<span className="type-body-s">{T.agree}</span>} defaultChecked={v.agree === "on"} />
+          <Checkbox name="agree" label={
+              <span className="type-body-s">
+                <LegalLinks text={T.agree} />
+              </span>
+            } defaultChecked={v.agree === "on"} />
           {state.errors?.agree && <p className="type-body-s text-danger">{state.errors.agree}</p>}
         </div>
 
