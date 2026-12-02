@@ -82,3 +82,18 @@ export async function purgeExpiredAccounts(now = new Date()) {
   for (const { id } of due) await purgeUser(id);
   return due.length;
 }
+
+/**
+ * Deletes short-lived records once they are no longer needed (Privacy Policy sections 7–8): expired sign-in
+ * sessions, expired login codes, and login-code limit counters whose window ended over a day ago.
+ * Runs with the daily purge.
+ */
+export async function purgeExpiredRecords(now = new Date()) {
+  const dayAgoMs = BigInt(now.getTime() - 24 * 60 * 60 * 1000);
+  const [sessions, codes, counters] = await prisma.$transaction([
+    prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: dayAgoMs } } }),
+  ]);
+  return { sessions: sessions.count, codes: codes.count, counters: counters.count };
+}

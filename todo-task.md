@@ -25,16 +25,18 @@
 - 🚀 **Hosting**: Vercel (`test.oaziz.cc`, functions in Tokyo next to the DB), verified Resend domain, daily purge cron,
   Vercel in the Privacy Policy
 - ✨ **Polish**: SVG logo + favicon, loading skeletons on every page, faster images and nav session
+- 📄 **Legal texts final**: Terms / Privacy / Rules reviewed against Korean law, contact email, draft notice off,
+  "not a party to sales" notice, daily cleanup of expired sessions / codes
 
 ## 🎯 Next session
 
-1. ✅ Check the first Vercel cron run (Vercel → Settings → Cron Jobs) and that `CRON_SECRET` is set in Production.
-2. 📄 **Legal before launch** (see below).
+1. 🟡 Kakao + Google login (see Later).
 
 ## 🚧 Next up
 
-- 📄 **Legal before launch**: contact email in `siteConfig.legal`, lawyer review of Terms / Privacy / Rules
-  (incl. how long transaction records must be kept), then turn off the draft notice.
+- 🔎 **Legal follow-ups**: individual seller verification for disputes (E-Commerce Act Art. 20(2), Kakao link helps),
+  retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
+  Communications Secrets Protection Act applies. Get a real lawyer's review before monetizing.
 
 ## 🔮 Later
 

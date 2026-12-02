@@ -26,4 +26,6 @@ export const LEGAL_COPY = {
   privacy: "Privacy Policy",
   rules: "Community rules",
   appeal: "Appeal this decision",
+  /** E-Commerce Act Art. 20: a mail-order broker must tell users it is not a party to their sales. */
+  notParty: `${siteConfig.name} connects buyers and sellers and is not a party to their sales. Each deal is between the buyer and the seller.`,
 } as const;
