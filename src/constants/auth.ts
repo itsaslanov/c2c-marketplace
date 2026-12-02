@@ -3,9 +3,12 @@ export const EMAIL_CODE = {
   length: 6,
   expiresInSeconds: 10 * 60,
   maxAttempts: 5,
-  maxSendsPerWindow: 3,
+  /** Codes per email address per window (src/lib/auth-email-limit.ts). */
+  maxSendsPerEmail: 3,
+  /** Codes per IP per window (Better Auth limiter). Looser than per email: people share IPs (Wi-Fi, carrier NAT). */
+  maxSendsPerIp: 10,
   /** Local testing only (`npm run dev`): many test accounts share one IP. */
-  devMaxSendsPerWindow: 20,
+  devMaxSendsPerIp: 20,
   sendWindowSeconds: 10 * 60,
   /** "Resend code in 0:24" countdown on the code screen (M15 / D14). */
   resendCooldownSeconds: 30,

@@ -264,7 +264,10 @@ src/
 
 ## Limits
 - Email code: expires in 10 minutes, max 5 attempts, max 3 codes per email per 10 minutes.
-  Today the send limit counts per IP (Better Auth rate limiter); `npm run dev` allows 20 per 10 minutes for testing.
+  Per email: `src/lib/auth-email-limit.ts` (Better Auth `hooks.before`, counter in RateLimit under a hash of the email).
+  Per IP: Better Auth limiter, 10 per 10 minutes (shared Wi-Fi / carrier NAT); `npm run dev` allows 20.
+  The visitor IP comes from `x-vercel-forwarded-for` / `x-real-ip` (`advanced.ipAddress` in `src/lib/auth.ts`). Without it,
+  a multi-address `x-forwarded-for` puts every visitor in ONE shared bucket. Moving off Vercel → set that host's IP header.
   Stuck locally? Clear the counters: `delete from "RateLimit"` (only resets limits).
 - Posting / messaging rate limits: `TODO: decide` (e.g. max 10 listings per day per user).
 
