@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { purgeExpiredAccounts } from "@/lib/account/deletion";
 
-// Wipes accounts whose 30-day deletion grace period has ended. Call it once a day from a scheduler
-// (e.g. Vercel Cron, which sends "Authorization: Bearer <CRON_SECRET>"). TODO(hosting): add the schedule.
+// Wipes accounts whose 30-day deletion grace period has ended. Runs daily from Vercel Cron (vercel.json,
+// 18:00 UTC = 03:00 Korea time), which sends "Authorization: Bearer <CRON_SECRET>" when CRON_SECRET is set.
+// The daily database hit also keeps the Supabase Free project from pausing after a week without traffic.
 // Without CRON_SECRET configured, every request is refused.
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
