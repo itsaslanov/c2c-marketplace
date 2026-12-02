@@ -12,6 +12,8 @@ export const EMAIL_CODE = {
   sendWindowSeconds: 10 * 60,
   /** "Resend code in 0:24" countdown on the code screen (M15 / D14). */
   resendCooldownSeconds: 30,
+  /** Resend dashboard template (alias) for the login code email. Variables: CODE. */
+  resendTemplateId: "verification-code",
 } as const;
 
 /** sessionStorage key that carries the email from /login to /login/code (kept out of the URL for privacy). */

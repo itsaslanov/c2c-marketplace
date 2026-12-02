@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { BrandIcon } from "@/components/ui/BrandIcon";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/cn";
 
-// Text logo: lowercase brand name in Heading/H2 ink-strong (Figma "bozor").
+// Logo: kiwi icon (inline SVG) + the brand name as real text (H2, lowercase), so it stays sharp,
+// costs no download, and follows siteConfig.name if the brand changes.
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("type-h2 shrink-0 text-ink-strong lowercase", className)}>
-      <img src="logo.png" className="w-[90px]" alt="kiwi" />
+    <Link href="/" className={cn("type-h2 flex shrink-0 items-center gap-2 text-ink-strong lowercase", className)}>
+      <BrandIcon size={28} />
+      {siteConfig.name}
     </Link>
   );
 }

@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -14,7 +15,7 @@ export function TopNav() {
       <div className="page-container flex h-[72px] items-center gap-8">
         <Wordmark />
 
-        <form action="/search" role="search" className="flex h-11 flex-1 items-center gap-3 rounded-pill border border-line bg-bg px-4 focus-within:border-ink-strong">
+        <Form action="/search" role="search" className="flex h-11 flex-1 items-center gap-3 rounded-pill border border-line bg-bg px-4 focus-within:border-ink-strong">
           <Icon name="search" size={20} className="text-muted" />
           <input
             name="q"
@@ -23,7 +24,7 @@ export function TopNav() {
             aria-label="Search"
             className="type-body-m h-full flex-1 bg-transparent text-ink-strong outline-none placeholder:text-muted"
           />
-        </form>
+        </Form>
 
         <nav className="flex items-center gap-2">
           <Link href="/me/saved" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface">

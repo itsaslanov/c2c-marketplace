@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AuthCardSkeleton } from "@/components/loading/skeletons";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RestoreAccount } from "@/components/profile/RestoreAccount";
 import { DELETE_COPY as T } from "@/constants/profile";
@@ -12,7 +13,7 @@ export const metadata = { title: "Restore your account" };
 export default function RestoreAccountPage() {
   return (
     <AuthShell>
-      <Suspense fallback={null}>
+      <Suspense fallback={<AuthCardSkeleton />}>
         <RestoreGate />
       </Suspense>
     </AuthShell>

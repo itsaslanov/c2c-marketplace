@@ -74,7 +74,7 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/admin/list
                 <Link href={`/listings/${l.id}`} target="_blank" className="flex min-w-0 items-center gap-2.5 after:absolute after:inset-0">
                   <span className="relative size-10 shrink-0 overflow-hidden rounded-sm bg-surface">
                     {photo ? (
-                      <Image src={publicUrl(thumbKeyFor(photo))} alt="" fill sizes="40px" className="object-cover" />
+                      <Image unoptimized src={publicUrl(thumbKeyFor(photo))} alt="" fill sizes="40px" className="object-cover" />
                     ) : (
                       <Icon name="tag" size={16} className="absolute inset-0 m-auto text-muted" />
                     )}
