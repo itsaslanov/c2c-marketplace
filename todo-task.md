@@ -34,18 +34,17 @@
   (mute, block, report); edits / deletes / offer replies now reach the other person without a reload
 - 🔔 **Notifications**: bell with unread badge, M33 page, D29 dropdown: messages, offers, offer replies, review
   requests, reviews, price drops on saved items, warnings
-- 🗺️ **Naver Maps** (code): meet-up place search + map in the sell form, map preview on listings, "Use my current
-  location" (area only, never stored). Turns on when the keys are set (`docs/naver-maps-setup.md`)
+- 🗺️ **Naver Maps**: meet-up place search + map in the sell form, map preview on listings, "Use my current
+  location" (area only, never stored). Live (PR #21)
+- 🧹 **Small fixes**: `.gitattributes` (LF everywhere, no more CRLF warnings), top-nav search keeps your words on /search
 
 ## 🎯 Next session
 
 
 
 ## 🔮 Later
-- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), top-nav search keeps your words
 
-1. 🔑 Create the Naver Cloud apps (`docs/naver-maps-setup.md`), put the keys in `.env` + Vercel, test the map.
-2. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
+1. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
 
 - 🔎 **Legal follow-ups**: individual seller verification for disputes (E-Commerce Act Art. 20(2), Kakao link helps),
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
