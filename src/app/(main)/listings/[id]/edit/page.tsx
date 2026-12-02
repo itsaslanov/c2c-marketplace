@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditListingSkeleton } from "@/components/loading/skeletons";
 import { ListingForm, ListingFormMobileHeader } from "@/components/listing/ListingForm";
 import type { PhotoItem } from "@/components/listing/PhotoPicker";
 import { StatusBanner } from "@/components/ui/StatusBanner";
@@ -14,7 +15,7 @@ export const metadata = { title: "Edit listing" };
 // Only the seller can open it (others get a 404).
 export default function EditListingPage({ params }: PageProps<"/listings/[id]/edit">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EditListingSkeleton />}>
       <EditGate params={params} />
     </Suspense>
   );

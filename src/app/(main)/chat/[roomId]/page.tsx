@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ChatRoomSkeleton } from "@/components/loading/skeletons";
 import { ChatRoomView } from "@/components/chat/ChatRoomView";
 import { CHAT_COPY as T } from "@/constants/chat";
 import { getRoomForUser, pollRoom } from "@/lib/chat/queries";
@@ -14,7 +15,7 @@ export const metadata = { title: "Chat" };
 // Chat room: Figma M3 / M8 (mobile, full screen) + D3 / D8 thread pane (desktop).
 export default function ChatRoomPage({ params }: PageProps<"/chat/[roomId]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ChatRoomSkeleton />}>
       <Room params={params} />
     </Suspense>
   );

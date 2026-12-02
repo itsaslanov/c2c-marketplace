@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminShellSkeleton } from "@/components/loading/skeletons";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getOpenReportCount } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/session";
@@ -9,7 +10,7 @@ import { avatarUrl } from "@/lib/storage";
 // (Every admin action also re-checks the role on the server.)
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AdminShellSkeleton />}>
       <AdminGate>{children}</AdminGate>
     </Suspense>
   );

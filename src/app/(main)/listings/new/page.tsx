@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ListingFormSkeleton } from "@/components/loading/skeletons";
 import { ListingForm, ListingFormMobileHeader } from "@/components/listing/ListingForm";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { LISTING_COPY as T } from "@/constants/listings";
@@ -17,7 +18,7 @@ export default function NewListingPage() {
         <p className="type-body-l text-muted">{T.newIntro}</p>
       </div>
       <div className="lg:page-container lg:pb-24">
-        <Suspense fallback={null}>
+        <Suspense fallback={<ListingFormSkeleton />}>
           <SellGate />
         </Suspense>
       </div>

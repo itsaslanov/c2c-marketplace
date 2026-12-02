@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChatListSkeleton } from "@/components/loading/skeletons";
 import { ChatListView } from "@/components/chat/ChatListView";
 import { Icon } from "@/components/ui/Icon";
 import { CHAT_COPY as T } from "@/constants/chat";
@@ -13,7 +14,7 @@ export default function ChatsPage() {
     <>
       <div className="flex flex-col gap-4 px-5 pt-3 pb-8 lg:hidden">
         <h1 className="type-h1 text-ink-strong">{T.chats}</h1>
-        <Suspense fallback={null}>
+        <Suspense fallback={<ChatListSkeleton />}>
           <MobileList />
         </Suspense>
       </div>

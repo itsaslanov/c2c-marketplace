@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AuthCardSkeleton } from "@/components/loading/skeletons";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { OnboardingForm } from "@/components/profile/OnboardingForm";
 import { AUTH_COPY } from "@/constants/auth";
@@ -12,7 +13,7 @@ export const metadata = { title: "Finish your profile" };
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
     <AuthShell mobileTop="code" back={{ href: "/", label: AUTH_COPY.back }}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<AuthCardSkeleton />}>
         <OnboardingGate searchParams={searchParams} />
       </Suspense>
     </AuthShell>

@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { Icon } from "@/components/ui/Icon";
 import { ADMIN_COPY } from "@/constants/admin";
 
@@ -10,7 +11,7 @@ export function AdminHeader({ title, subtitle, q }: { title: string; subtitle?: 
         <h1 className="type-h1 truncate text-ink-strong">{title}</h1>
         {subtitle && <p className="type-body-m text-muted">{subtitle}</p>}
       </div>
-      <form action="/admin/users" role="search" className="flex h-10 w-[300px] shrink-0 items-center gap-2 rounded-md border border-line bg-card px-3.5 text-muted focus-within:border-ink-strong">
+      <Form action="/admin/users" role="search" className="flex h-10 w-[300px] shrink-0 items-center gap-2 rounded-md border border-line bg-card px-3.5 text-muted focus-within:border-ink-strong">
         <Icon name="search" size={18} />
         <input
           name="q"
@@ -20,7 +21,7 @@ export function AdminHeader({ title, subtitle, q }: { title: string; subtitle?: 
           placeholder={ADMIN_COPY.search}
           className="type-body-s min-w-0 flex-1 bg-transparent text-ink-strong outline-none placeholder:text-muted"
         />
-      </form>
+      </Form>
     </header>
   );
 }
