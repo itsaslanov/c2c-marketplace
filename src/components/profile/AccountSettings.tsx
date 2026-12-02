@@ -13,6 +13,9 @@ import { authClient } from "@/lib/auth-client";
 import { updateArea, updateAvatar, updateDisplayName } from "@/lib/profile/actions";
 import { AreaSelects } from "./AreaSelects";
 import { AvatarPicker } from "./AvatarPicker";
+import { Avatar } from "@/components/ui/Avatar";
+import { REPORT_COPY as SAFETY } from "@/constants/reports";
+import { unblockUser } from "@/lib/safety/actions";
 
 // Figma M18 / D17 · Account settings. Body gap 28: photo block · Profile · Account · Preferences · footer actions.
 // Sections: H3 title, 8 space, SettingsRows (14/0 padding, bottom border).
@@ -27,6 +30,7 @@ export type AccountSettingsData = {
   avatarUrl: string | null;
   city: string | null;
   district: string | null;
+  blockedUsers: Array<{ id: string; name: string; avatarUrl: string | null }>;
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -105,6 +109,27 @@ export function AccountSettings({ data }: { data: AccountSettingsData }) {
             )
           }
         />
+      </Section>
+
+      <Section title={SAFETY.blockedUsers}>
+        {data.blockedUsers.length === 0 ? (
+          <p className="type-body-s border-b border-line py-3.5 text-muted">{SAFETY.noBlocked}</p>
+        ) : (
+          data.blockedUsers.map((u) => (
+            <div key={u.id} className="flex items-center gap-3 border-b border-line py-3">
+              <Avatar size={36} src={u.avatarUrl} />
+              <span className="type-body-m flex-1 truncate text-ink-strong">{u.name}</span>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => startTransition(async () => void (await unblockUser(u.id)))}
+                className="type-label-m text-ink hover:underline disabled:opacity-50"
+              >
+                {SAFETY.unblockShort}
+              </button>
+            </div>
+          ))
+        )}
       </Section>
 
       <Section title={T.sectionPreferences}>

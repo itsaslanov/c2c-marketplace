@@ -56,7 +56,9 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: deal done + reviews: "Who bought it?" sheet (M26) from My listings and chat (`markListingSold`), "Deal done"
   banner in chat (M27), Leave a review /reviews/new (M5), reviews summary + list on the seller profile (M6),
   ratings on profile / seller row / My page.
-- Next: see remainder.md (reports + blocking, admin, Terms/Privacy, deploy).
+- Done: reports + blocking: Report listing (M12) / user (M11) sheets with "Also block", chat ⋯ menu (report/block),
+  Block / Unblock on profiles, Blocked users in settings. Blocks hide listings both ways and stop messages/offers.
+- Next: see todo-task.md (admin pages, Terms/Privacy, deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -204,7 +206,11 @@ src/
   and `soldAt`. Selling only through `markListingSold`; setting active/reserved clears both.
 - `Review`: one per (listing, reviewer); only the seller and the chosen buyer of a sold listing. rating 1–5,
   `tags` (slugs from `src/constants/reviews.ts`), body ≤ 300; CHECKs for rating, length and no self-review.
-- `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).
+- `Report`: reporter, `targetType` listing|user|message, `reportedUserId` (always set; the seller for listing reports),
+  `listingId?`, `messageSeq?`, reason slug (`src/constants/reports.ts`), details ≤ 500, status open|resolved|dismissed.
+  A repeat report on the same target while open is not duplicated. CHECK: no self-report.
+- `Block`: PK (blockerId, blockedId), CHECK no self-block. Effects both ways (`src/lib/safety/blocks.ts`): feed/search/
+  profile listings hidden (`getBlockedIds` in `getFeedPage`), listing page 404, no chat messages/offers/new chats.
 - `AdminAction`: audit log of every admin action (admin, action, target, reason, time).
 
 ## Product rules

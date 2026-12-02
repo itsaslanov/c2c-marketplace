@@ -1,0 +1,76 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { REPORT_COPY, REPORT_LIMITS, isReportReason, type ReportKind } from "@/constants/reports";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+
+// Reports (M11 / M12) + blocking. Order (CLAUDE.md): validate input → session → target checks → write.
+const E = REPORT_COPY.errors;
+type Result = { ok: true } | { ok: false; error: string };
+
+export async function submitReport(input: { kind: ReportKind; targetId: string; reason: string; details: string; alsoBlock?: boolean }): Promise<Result> {
+  const kind = input.kind === "listing" || input.kind === "user" ? input.kind : null;
+  if (!kind || typeof input.targetId !== "string" || input.targetId.length > 64) return { ok: false, error: E.notFound };
+  if (!isReportReason(kind, input.reason)) return { ok: false, error: REPORT_COPY.pickReason };
+  const details = typeof input.details === "string" ? input.details.trim() : "";
+  if (details.length > REPORT_LIMITS.detailsMax) return { ok: false, error: E.tooLong };
+
+  const session = await getSession();
+  if (!session) return { ok: false, error: E.login };
+  const me = session.user.id;
+
+  // Who is it about? (a listing report is about the listing's seller)
+  let reportedUserId: string;
+  let listingId: string | null = null;
+  if (kind === "listing") {
+    const listing = await prisma.listing.findUnique({ where: { id: input.targetId }, select: { id: true, sellerId: true } });
+    if (!listing) return { ok: false, error: E.notFound };
+    reportedUserId = listing.sellerId;
+    listingId = listing.id;
+  } else {
+    const user = await prisma.user.findUnique({ where: { id: input.targetId }, select: { id: true } });
+    if (!user) return { ok: false, error: E.notFound };
+    reportedUserId = user.id;
+  }
+  if (reportedUserId === me) return { ok: false, error: E.self };
+
+  // Same reporter + same target while still open: no duplicate (a double tap or resubmit is fine).
+  const open = await prisma.report.findFirst({
+    where: { reporterId: me, targetType: kind, reportedUserId, listingId, status: "open" },
+    select: { id: true },
+  });
+  if (!open) {
+    await prisma.report.create({ data: { reporterId: me, targetType: kind, reportedUserId, listingId, reason: input.reason, details } });
+  }
+  if (input.alsoBlock) await upsertBlock(me, reportedUserId);
+  return { ok: true };
+}
+
+async function upsertBlock(blockerId: string, blockedId: string) {
+  await prisma.block.upsert({
+    where: { blockerId_blockedId: { blockerId, blockedId } },
+    create: { blockerId, blockedId },
+    update: {},
+  });
+}
+
+export async function blockUser(userId: string): Promise<Result> {
+  if (typeof userId !== "string" || userId.length > 64) return { ok: false, error: E.notFound };
+  const session = await getSession();
+  if (!session) return { ok: false, error: E.login };
+  if (userId === session.user.id) return { ok: false, error: E.self };
+  if (!(await prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) return { ok: false, error: E.notFound };
+  await upsertBlock(session.user.id, userId);
+  refresh();
+  return { ok: true };
+}
+
+export async function unblockUser(userId: string): Promise<Result> {
+  if (typeof userId !== "string") return { ok: false, error: E.notFound };
+  const session = await getSession();
+  if (!session) return { ok: false, error: E.login };
+  await prisma.block.deleteMany({ where: { blockerId: session.user.id, blockedId: userId } });
+  refresh();
+  return { ok: true };
+}

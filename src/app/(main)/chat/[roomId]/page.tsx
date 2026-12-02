@@ -4,6 +4,7 @@ import { ChatRoomView } from "@/components/chat/ChatRoomView";
 import { CHAT_COPY as T } from "@/constants/chat";
 import { getRoomForUser, pollRoom } from "@/lib/chat/queries";
 import { requireUser } from "@/lib/session";
+import { hasBlocked } from "@/lib/safety/blocks";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
 
 export const metadata = { title: "Chat" };
@@ -26,6 +27,7 @@ async function Room({ params }: { params: Promise<{ roomId: string }> }) {
   const isSeller = room.sellerId === user.id;
   const other = isSeller ? room.buyer : room.seller;
   const initial = await pollRoom(room, user.id, 0); // latest page, marks it read
+  const iBlockedOther = await hasBlocked(user.id, other.id);
   const photo = room.listing.photos[0]?.key;
 
   return (
@@ -50,6 +52,7 @@ async function Room({ params }: { params: Promise<{ roomId: string }> }) {
         available: !room.listing.deletedAt && !other.deletedAt,
       }}
       initial={initial}
+      iBlockedOther={iBlockedOther}
     />
   );
 }

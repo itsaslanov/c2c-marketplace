@@ -6,6 +6,7 @@ import { PROFILE_COPY as T } from "@/constants/profile";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { avatarUrl } from "@/lib/storage";
+import { getMyBlockedUsers } from "@/lib/safety/blocks";
 
 export const metadata = { title: "Account settings" };
 
@@ -22,6 +23,7 @@ export default function SettingsPage() {
 
 async function Settings() {
   const user = await requireUser("/me/settings");
+  const blocked = await getMyBlockedUsers(user.id);
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
     select: { name: true, email: true, emailVerified: true, image: true, city: true, district: true },
@@ -62,6 +64,7 @@ async function Settings() {
               avatarUrl: avatarUrl(profile.image),
               city: profile.city,
               district: profile.district,
+              blockedUsers: blocked.map((b) => ({ id: b.id, name: b.name, avatarUrl: avatarUrl(b.image) })),
             }}
           />
         </div>
