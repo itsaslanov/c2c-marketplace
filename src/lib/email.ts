@@ -12,25 +12,18 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const printCodesInTerminal = process.env.NODE_ENV === "development" && process.env.DEV_LOGIN_CODES === "console";
 
 export async function sendLoginCode(email: string, code: string) {
-  const minutes = EMAIL_CODE.expiresInSeconds / 60;
-
   if (printCodesInTerminal) {
     console.info(`\n[dev] Login code for ${email}: ${code}  (DEV_LOGIN_CODES=console, not emailed)\n`);
     return;
   }
 
-const { error } = await resend.emails.send({
+  // Body and layout live in the Resend template; it only receives the code.
+  const { error } = await resend.emails.send({
     from: `${siteConfig.name} <${process.env.EMAIL_FROM}>`,
     to: email,
     subject: `${code} is your ${siteConfig.name} login code`,
-    template: {
-      id: "verification-code", // Replace with your exact Resend template alias if different
-      variables: {
-        CODE: code,
-      },
-    },
+    template: { id: EMAIL_CODE.resendTemplateId, variables: { CODE: code } },
   });
-
 
   // Log the reason only. Never log the code or the API key (the dev switch above is the only exception).
   if (error) {
