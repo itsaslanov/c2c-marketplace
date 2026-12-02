@@ -19,12 +19,18 @@ export async function sendLoginCode(email: string, code: string) {
     return;
   }
 
-  const { error } = await resend.emails.send({
+const { error } = await resend.emails.send({
     from: `${siteConfig.name} <${process.env.EMAIL_FROM}>`,
     to: email,
     subject: `${code} is your ${siteConfig.name} login code`,
-    text: `Your ${siteConfig.name} login code is ${code}.\n\nIt expires in ${minutes} minutes. If you didn't ask for this, ignore this email.`,
+    template: {
+      id: "verification-code", // Replace with your exact Resend template alias if different
+      variables: {
+        CODE: code,
+      },
+    },
   });
+
 
   // Log the reason only. Never log the code or the API key (the dev switch above is the only exception).
   if (error) {
