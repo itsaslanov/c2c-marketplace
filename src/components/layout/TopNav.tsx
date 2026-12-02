@@ -1,10 +1,10 @@
-import Form from "next/form";
 import Link from "next/link";
+import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { HOME_COPY } from "@/constants/copy";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NavAvatar } from "./NavAvatar";
+import { TopNavSearch, TopNavSearchView } from "./TopNavSearch";
 import { Wordmark } from "./Wordmark";
 
 // Figma D1 "top nav": 72 high, card bg, bottom border, gap 32.
@@ -16,16 +16,10 @@ export function TopNav() {
       <div className="page-container flex h-[72px] items-center gap-8">
         <Wordmark />
 
-        <Form action="/search" role="search" className="flex h-11 flex-1 items-center gap-3 rounded-pill border border-line bg-bg px-4 focus-within:border-ink-strong">
-          <Icon name="search" size={20} className="text-muted" />
-          <input
-            name="q"
-            type="search"
-            placeholder={HOME_COPY.desktopSearchPlaceholder}
-            aria-label="Search"
-            className="type-body-m h-full flex-1 bg-transparent text-ink-strong outline-none placeholder:text-muted"
-          />
-        </Form>
+        {/* Shows the current words on /search; reads the URL, so it sits in Suspense (empty box meanwhile). */}
+        <Suspense fallback={<TopNavSearchView />}>
+          <TopNavSearch />
+        </Suspense>
 
         <nav className="flex items-center gap-2">
           <Link href="/me/saved" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface">
