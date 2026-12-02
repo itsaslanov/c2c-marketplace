@@ -260,6 +260,15 @@ src/
   Keys: `listings/{userId}/{uuid}.webp` + `{uuid}_thumb.webp` (user-scoped so the server can check ownership;
   the listing doesn't exist yet at upload time). `images.remotePatterns` is built from `NEXT_PUBLIC_STORAGE_PUBLIC_URL`.
   Never import `src/lib/storage.ts` into client code: its access keys bypass Storage RLS.
+  Storage images (cards, gallery, avatars, admin thumbs) pass `unoptimized` to next/image: they're already compressed WebP.
+- Logo: `BrandIcon` (inline SVG kiwi, `src/components/ui/BrandIcon.tsx`) + `siteConfig.name` as text in `Wordmark`.
+  Favicon: `src/app/icon.svg` (same drawing). No logo images to download.
+- Nav + tab bar links keep the default prefetch (with Partial Prefetching it fetches only the static shell, which holds
+  the skeleton, so clicks show the placeholder instantly). Footer legal links use `prefetch={false}`.
+  The nav avatar reads the session on the server inside `<Suspense>`; `getSession()` is wrapped in React `cache()`.
+- Loading states: every `<Suspense>` around page data gets a page-shaped skeleton from
+  `src/components/loading/skeletons.tsx` (built from `Skeleton` in `src/components/ui/Skeleton.tsx`), never `fallback={null}`.
+  Search boxes use `next/form` `<Form action="/search">` (client navigation, no full reload).
   Delete orphan uploads (uploaded but never attached to a listing): `TODO: decide` how.
 
 ## Limits

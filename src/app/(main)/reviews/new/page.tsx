@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- 56px listing thumbnail */
 import Link from "next/link";
 import { Suspense } from "react";
+import { ReviewFormSkeleton } from "@/components/loading/skeletons";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -15,7 +16,7 @@ export const metadata = { title: "Leave a review" };
 // Header: close (x) · "Leave a review" (H3). Deal card: surface, radius 12, padding 12, gap 12 (56 thumb).
 export default function LeaveReviewPage({ searchParams }: PageProps<"/reviews/new">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ReviewFormSkeleton />}>
       <LeaveReview searchParams={searchParams} />
     </Suspense>
   );

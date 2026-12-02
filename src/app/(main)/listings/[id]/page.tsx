@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ListingDetailSkeleton } from "@/components/loading/skeletons";
 import { ListingGallery } from "@/components/listing/ListingGallery";
 import { ShowMoreText } from "@/components/listing/ShowMoreText";
 import { Badge } from "@/components/ui/Badge";
@@ -31,7 +32,7 @@ import { formatAdminDay } from "@/lib/admin/format";
 // Listing detail: Figma M2 (mobile) + D2 (desktop).
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
   return (
-    <Suspense fallback={<div className="h-[400px] animate-pulse bg-surface lg:hidden" />}>
+    <Suspense fallback={<ListingDetailSkeleton />}>
       <ListingView params={params} />
     </Suspense>
   );

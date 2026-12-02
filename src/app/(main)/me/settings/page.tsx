@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SettingsSkeleton } from "@/components/loading/skeletons";
 import { AccountStatusBanner } from "@/components/safety/AccountStatusBanner";
 import { LEGAL_COPY } from "@/constants/legal/types";
 import { AccountSettings } from "@/components/profile/AccountSettings";
@@ -18,7 +19,7 @@ export const metadata = { title: "Account settings" };
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SettingsSkeleton />}>
       <Settings />
     </Suspense>
   );

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SellerProfileSkeleton } from "@/components/loading/skeletons";
 import { FeedList } from "@/components/home/FeedList";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonStyles } from "@/components/ui/Button";
@@ -29,7 +30,7 @@ import { hasBlocked } from "@/lib/safety/blocks";
 // TODO(kakao): verified icon + "Verified member".
 export default function SellerProfilePage({ params, searchParams }: PageProps<"/users/[id]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SellerProfileSkeleton />}>
       <SellerProfile params={params} searchParams={searchParams} />
     </Suspense>
   );

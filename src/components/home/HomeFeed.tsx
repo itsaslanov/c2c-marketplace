@@ -7,7 +7,8 @@ import { feedQuery, parseFeedFilters } from "@/lib/listings/filters";
 import { LocationButton } from "@/components/search/LocationButton";
 import { CategoryChips } from "./CategoryChips";
 import { FeedList } from "./FeedList";
-import { feedGridClass } from "./grid";
+import { CardGridSkeleton } from "@/components/loading/skeletons";
+import { Skeleton, SkeletonRegion } from "@/components/ui/Skeleton";
 import { FilterSidebar } from "./FilterSidebar";
 import { SortMenu } from "./SortMenu";
 
@@ -58,19 +59,15 @@ export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<
 /** Shown while HomeFeed loads: same grid with empty card shapes. */
 export function HomeFeedSkeleton() {
   return (
-    <div className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
-      <div className="hidden w-60 shrink-0 lg:block" />
-      <div className="flex-1 px-4 pt-8 md:px-6 lg:p-0">
-        <div className={feedGridClass}>
-          {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-3">
-              <div className="aspect-[4/5] animate-pulse rounded-md bg-surface" />
-              <div className="h-4 w-3/4 animate-pulse rounded-sm bg-surface" />
-              <div className="h-4 w-1/2 animate-pulse rounded-sm bg-surface" />
-            </div>
-          ))}
-        </div>
+    <SkeletonRegion className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
+      <div className="hidden w-60 shrink-0 flex-col gap-4 lg:flex">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-5 w-3/4" />
+        ))}
       </div>
-    </div>
+      <div className="flex-1 px-4 pt-8 md:px-6 lg:p-0">
+        <CardGridSkeleton />
+      </div>
+    </SkeletonRegion>
   );
 }
