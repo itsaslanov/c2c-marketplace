@@ -40,7 +40,7 @@
 - ✏️ Edit / delete / report chat messages (M9 / M10), chat details pane on desktop
 - 🔔 Notifications (M33 / D29): new messages, offers, price drops
 - 🗺️ Naver Maps for meet-up spots, "Use my current location"
-- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), per-email login-code limit, top-nav search keeps your words
+- 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), top-nav search keeps your words
 
 ## 🧭 Daily routine
 
