@@ -28,11 +28,12 @@
 - 📄 **Legal texts final**: Terms / Privacy / Rules reviewed against Korean law, contact email, draft notice off,
   "not a party to sales" notice, daily cleanup of expired sessions / codes
 - 🟡 **Kakao + Google login** (code): sign in with either, same email = same account, "Link Kakao to sell",
-  Verified badges, Settings → Verification. Turns on when the keys are set (`docs/social-login-setup.md`)
+  Verified badges, Settings → Verification, Logged-in devices. Kakao + Google apps created and tested locally
 
 ## 🎯 Next session
 
-1. 🔑 Create the Kakao + Google apps (`docs/social-login-setup.md`), put the keys in `.env` + Vercel, test both logins.
+1. 🔀 Merge the `feat/social-login` PR, then test Kakao + Google login on `test.oaziz.cc`.
+2. ⚖️ Decide on the 30-day Terms notice for the new "link Kakao to post listings" rule.
 
 ## 🚧 Next up
 
