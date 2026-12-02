@@ -21,6 +21,7 @@ import { getSession } from "@/lib/session";
 import { getRatingSummary } from "@/lib/reviews/queries";
 import { isBlockedBetween } from "@/lib/safety/blocks";
 import { ReportLink } from "@/components/safety/SafetyActions";
+import { LEGAL_COPY } from "@/constants/legal/types";
 import { prisma } from "@/lib/prisma";
 import { SaveButton } from "@/components/ui/SaveButton";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
@@ -158,6 +159,9 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
           {!isOwner && (
             <ReportLink kind="listing" targetId={listing.id} person={{ id: listing.seller.id, name: listing.seller.name }} loggedIn={!!session} />
           )}
+
+          {/* E-Commerce Act Art. 20: shown before the buyer contacts the seller. */}
+          <p className="type-meta text-muted">{LEGAL_COPY.notParty}</p>
         </div>
       </div>
 

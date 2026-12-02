@@ -64,7 +64,8 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done (phase 2): Dashboard A1 (KPIs today vs same day last week, Korea time; 30-day chart; needs attention; recent
   actions), Listings A3 (filters + Hide/Unhide), Reviews A6 (flags: possible review swap, abusive words; Hide/Unhide),
   warned/suspended banner in settings (M21/M22), "You can't chat right now" sheet + chat composer note (M23).
-- Done (draft, branch feat/legal): /terms, /privacy, /rules (Community rules: prohibited items, safety tips, enforcement).
+- Done: /terms, /privacy, /rules (Community rules: prohibited items, safety tips, enforcement). Final (draft off), reviewed
+  against PIPA / E-Commerce Act / Terms Act; contact = `siteConfig.legal.contactEmail`. "Not a party to sales" notice on listing pages + footer.
   Texts are data in `src/constants/legal/`; operator, contact email, minimum age (14) in `siteConfig.legal`.
   Linked from login, onboarding consent, desktop footer, settings and the warned / suspended banners.
 - Done: hosting on Vercel (`test.oaziz.cc`), verified Resend domain, `vercel.json` (functions in `hnd1` Tokyo next to
@@ -316,10 +317,13 @@ src/
   restorable for 30 days) → purge sets `deletedAt` and wipes name/email/photo/area, listing text, saves,
   logins and the user's storage folders. The empty user row stays for future chats/reviews.
 - `/api/cron/purge-deleted-accounts` needs `Authorization: Bearer $CRON_SECRET`; Vercel Cron calls it daily at 03:00 KST (`vercel.json`).
-- `TODO: decide` with a lawyer before launch: whether Korean e-commerce law requires keeping some transaction
-  records longer than 30 days.
-- Terms / Privacy / Community rules exist as a draft (`siteConfig.legal.draft` shows a notice). Before launch: set
-  `siteConfig.legal.contactEmail` (enables "Appeal this decision"), lawyer review, then `draft: false`.
+- Transaction records: E-Commerce Act Art. 6 retention (complaints/disputes 3 years etc.) applies to business operators.
+  Run as an individual, non-commercial service for now. If it becomes a business (registration, 통신판매업 신고, revenue):
+  add business info to the footer (Art. 10), keep complaint/dispute records 3 years, and update the Privacy Policy.
+- The daily cron also deletes expired sessions, login codes and old rate-limit counters (`purgeExpiredRecords`),
+  which the Privacy Policy promises (sections 7–8).
+- Legal texts are final (`siteConfig.legal.draft: false`). Changing them: update `siteConfig.legal.lastUpdated` and
+  announce 7 days ahead (30 for changes to users' disadvantage), as the texts promise.
   Keep `src/constants/legal/privacy.ts` in sync with the code: a new table/field with personal data, a new service
   provider (e.g. hosting, Kakao/Google login, Naver Maps) or a changed retention rule must be added there.
 - Location: store neighborhood-level only unless the user agrees to more.
