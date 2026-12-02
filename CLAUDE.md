@@ -50,7 +50,7 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: search /search (M31/M32/M34, D26/D27) with ILIKE + pg_trgm, area picker (M37) on home + search.
 - Done: seller profile /users/[id] (M13/D12): public info, live listings via the feed `seller` filter, Reviews tab (empty).
 - Done: Delete account (settings → type DELETE): 30-day grace period, restore by logging in, purge wipes personal
-  data + storage folders (`src/lib/account/deletion.ts`). Purge scheduler not set yet (needs hosting).
+  data + storage folders (`src/lib/account/deletion.ts`). Runs daily via Vercel Cron (`vercel.json`).
 - Done: chat (polling) + Make offer: /chat list (M29/M35), /chat/[roomId] (M3/M8), offer sheet (M7), offer cards
   with accept/decline/counter, seller Reserve, desktop inbox (D3, no details pane yet).
 - Done: deal done + reviews: "Who bought it?" sheet (M26) from My listings and chat (`markListingSold`), "Deal done"
@@ -67,7 +67,9 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done (draft, branch feat/legal): /terms, /privacy, /rules (Community rules: prohibited items, safety tips, enforcement).
   Texts are data in `src/constants/legal/`; operator, contact email, minimum age (14) in `siteConfig.legal`.
   Linked from login, onboarding consent, desktop footer, settings and the warned / suspended banners.
-- Next: see todo-task.md (deploy).
+- Done: hosting on Vercel (`test.oaziz.cc`), verified Resend domain, `vercel.json` (functions in `hnd1` Tokyo next to
+  the DB, daily purge cron), Vercel added to the Privacy Policy.
+- Next: see todo-task.md.
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -93,7 +95,7 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 |---|---|
 | Framework | Next.js 16 (App Router, TypeScript, `src/` folder) |
 | Styling | Tailwind CSS v4 (via `@tailwindcss/turbopack`). Figma tokens go in `@theme` in `src/app/globals.css`. |
-| Database | PostgreSQL on Supabase (Free plan, Seoul region) |
+| Database | PostgreSQL on Supabase (Free plan, Tokyo `ap-northeast-1`) |
 | ORM | Prisma 7 with `@prisma/adapter-pg` |
 | Auth | Better Auth: Kakao, Google, email 6-digit code (`emailOTP` plugin). No passwords. |
 | Email codes | Resend |
@@ -101,7 +103,7 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 | Map | Naver Maps |
 | Chat | Polling for v1 (decided): `usePolling` hook (pauses when the tab is hidden, backs off 3s → 30s while idle), optimistic sends with `clientId`, incremental fetch by `Message.seq`. Can move to real-time later without schema changes. |
 | Validation | `TODO: decide` (suggested: Zod, validated on the server for every input) |
-| Hosting | `TODO: decide` (suggested: Vercel, functions region `icn1` Seoul, next to the DB) |
+| Hosting | Vercel, functions region `hnd1` Tokyo (next to the DB; set in `vercel.json`). Production deploys from `main`, other branches get previews. |
 | Verified badge | Linking a Kakao account ("Link Kakao to sell"). No SMS, no phone verification. |
 | Review | CodeRabbit on PRs |
 
@@ -313,7 +315,7 @@ src/
 - Collect only what is needed. Users can delete their account: `deletionRequestedAt` (hidden + logged out,
   restorable for 30 days) → purge sets `deletedAt` and wipes name/email/photo/area, listing text, saves,
   logins and the user's storage folders. The empty user row stays for future chats/reviews.
-- `/api/cron/purge-deleted-accounts` needs `Authorization: Bearer $CRON_SECRET`; schedule it daily at deploy time.
+- `/api/cron/purge-deleted-accounts` needs `Authorization: Bearer $CRON_SECRET`; Vercel Cron calls it daily at 03:00 KST (`vercel.json`).
 - `TODO: decide` with a lawyer before launch: whether Korean e-commerce law requires keeping some transaction
   records longer than 30 days.
 - Terms / Privacy / Community rules exist as a draft (`siteConfig.legal.draft` shows a notice). Before launch: set
@@ -324,7 +326,7 @@ src/
 
 ## Free-tier limits to keep in mind
 - Supabase: 500 MB database, pauses after 1 week of inactivity, no backups.
-  `TODO: decide` keep-alive ping (cron) and manual backup (`pg_dump`) routine.
+  The daily purge cron also keeps the project awake. `TODO: decide` manual backup (`pg_dump`) routine.
 - Supabase Storage: 1 GB storage on Free, shared project egress quota.
 - R2 (later): 10 GB storage, 1M writes and 10M reads per month, free egress.
 - Resend: 100 emails/day, 3,000/month.

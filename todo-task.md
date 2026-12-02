@@ -22,15 +22,17 @@
   abusive-word flags), audit log, auto-hide after 3 reports, warned / suspended banners for users
 - 📄 **Terms, Privacy, Community rules** (draft): linked from login, onboarding, footer, settings, banners
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
+- 🚀 **Hosting**: Vercel (`test.oaziz.cc`, functions in Tokyo next to the DB), verified Resend domain, daily purge cron,
+  Vercel in the Privacy Policy
+- ✨ **Polish**: SVG logo + favicon, loading skeletons on every page, faster images and nav session
 
 ## 🎯 Next session
 
-1. 🚀 **Hosting and deploy** (see below).
+1. ✅ Check the first Vercel cron run (Vercel → Settings → Cron Jobs) and that `CRON_SECRET` is set in Production.
+2. 📄 **Legal before launch** (see below).
 
 ## 🚧 Next up
 
-- 🚀 **Hosting and deploy**: Vercel (Seoul region), real domain, verified Resend domain (emails to everyone),
-  daily schedule for the deleted-accounts purge (`CRON_SECRET`). Then add the hosting provider to the Privacy Policy.
 - 📄 **Legal before launch**: contact email in `siteConfig.legal`, lawyer review of Terms / Privacy / Rules
   (incl. how long transaction records must be kept), then turn off the draft notice.
 
