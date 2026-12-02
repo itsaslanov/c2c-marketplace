@@ -1,6 +1,6 @@
 // Brand is not decided yet. Never hardcode the name: import siteConfig instead.
 export const siteConfig = {
-  name: "Nabi",
+  name: "Kiwi",
   description: "Buy and sell secondhand items with foreigners living in Korea.",
   copyrightYear: 2026,
   /** Used by /terms, /privacy, /rules. TODO before launch: contact email + lawyer review (then draft: false). */
