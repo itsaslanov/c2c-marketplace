@@ -10,7 +10,7 @@ export async function getSavedListings(userId: string, show: "available" | "sold
   const rows = await prisma.favorite.findMany({
     where: {
       userId,
-      listing: { deletedAt: null, status: show === "sold" ? "sold" : { not: "sold" } },
+      listing: { deletedAt: null, hiddenAt: null, status: show === "sold" ? "sold" : { not: "sold" } },
     },
     orderBy: { createdAt: "desc" },
     select: { listing: { select: cardSelect } },

@@ -41,9 +41,9 @@ export async function getReviewableDeal(listingId: string, userId: string) {
   };
 }
 
-/** Average + count for star ratings (profile meta, seller row). */
+/** Average + count for star ratings (profile meta, seller row). Reviews hidden by an admin (A6) don't count. */
 export async function getRatingSummary(userId: string) {
-  const agg = await prisma.review.aggregate({ where: { revieweeId: userId }, _avg: { rating: true }, _count: { _all: true } });
+  const agg = await prisma.review.aggregate({ where: { revieweeId: userId, hiddenAt: null }, _avg: { rating: true }, _count: { _all: true } });
   return { average: agg._avg.rating, count: agg._count._all };
 }
 
@@ -53,7 +53,7 @@ export async function getReviewSummary(userId: string) {
     getRatingSummary(userId),
     prisma.$queryRaw<Array<{ tag: string; n: number }>>`
       SELECT tag, COUNT(*)::int AS n FROM "Review", unnest(tags) AS tag
-      WHERE "revieweeId" = ${userId} GROUP BY tag`,
+      WHERE "revieweeId" = ${userId} AND "hiddenAt" IS NULL GROUP BY tag`,
   ]);
   const counts = new Map(tagRows.map((r) => [r.tag, r.n]));
   return { ...rating, tags: REVIEW_TAGS.map((t) => ({ ...t, count: counts.get(t.slug) ?? 0 })) };
@@ -62,7 +62,7 @@ export async function getReviewSummary(userId: string) {
 /** M6 list: newest first. */
 export async function getReviewsFor(userId: string, take = 50) {
   const rows = await prisma.review.findMany({
-    where: { revieweeId: userId },
+    where: { revieweeId: userId, hiddenAt: null },
     orderBy: { createdAt: "desc" },
     take,
     select: {

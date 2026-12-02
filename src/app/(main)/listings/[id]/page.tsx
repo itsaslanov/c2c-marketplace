@@ -18,11 +18,15 @@ import { formatListingPrice, formatTimeAgo } from "@/lib/format";
 import { getListing, getMoreFromSeller, getSellerSalesCount, type ListingDetail } from "@/lib/listings/detail";
 import { getSession } from "@/lib/session";
 import { getRatingSummary } from "@/lib/reviews/queries";
+import { isBlockedBetween } from "@/lib/safety/blocks";
+import { ReportLink } from "@/components/safety/SafetyActions";
 import { prisma } from "@/lib/prisma";
 import { SaveButton } from "@/components/ui/SaveButton";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
 import { MakeOfferButton } from "@/components/chat/MakeOfferButton";
 import { startChat } from "@/lib/chat/actions";
+import { SuspendedChatButton } from "@/components/safety/SuspendedChatButton";
+import { formatAdminDay } from "@/lib/admin/format";
 
 // Listing detail: Figma M2 (mobile) + D2 (desktop).
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
@@ -51,6 +55,10 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   const now = new Date();
   const session = await getSession();
   const viewerId = session?.user.id;
+  // Blocked either way: the listing is hidden for both people (product rule).
+  if (viewerId && viewerId !== listing.sellerId && (await isBlockedBetween(viewerId, listing.sellerId))) notFound();
+  // Hidden by moderation: only the seller and admins can still open it.
+  if (listing.hiddenAt && viewerId !== listing.sellerId && session?.user.role !== "admin") notFound();
   const [salesCount, more, saveCount, savedByViewer, sellerRating] = await Promise.all([
     getSellerSalesCount(listing.sellerId),
     getMoreFromSeller(listing.sellerId, listing.id, now, viewerId),
@@ -60,6 +68,9 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   const isOwner = session?.user.id === listing.sellerId;
+  // M23: a suspended viewer gets the "You can't chat right now" sheet instead of a chat (and no Make offer).
+  const until = session?.user.suspendedUntil ? new Date(session.user.suspendedUntil) : null;
+  const suspended = session?.user.status === "suspended" ? { until: until ? formatAdminDay(until) : null } : null;
   const category = CATEGORIES.find((c) => c.slug === listing.category);
   const sellerFirstName = listing.seller.name.split(" ")[0];
   const price = formatListingPrice(listing.price);
@@ -98,7 +109,7 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
             area={getCity(listing.city)?.label ?? listing.city}
           />
 
-          <Head listing={listing} price={price} categoryLabel={category?.label} now={now} isOwner={isOwner} />
+          <Head listing={listing} price={price} categoryLabel={category?.label} now={now} isOwner={isOwner} canOffer={!suspended} />
 
           <hr className="border-line lg:hidden" />
 
@@ -113,7 +124,7 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
 
           {/* D2 actions: Chat (Primary L, fill). Mobile has the fixed action bar instead. */}
           <div className="hidden lg:flex">
-            <PrimaryAction listingId={listing.id} isOwner={isOwner} className="flex-1" />
+            <PrimaryAction listingId={listing.id} isOwner={isOwner} suspended={suspended} className="flex-1" />
             <SaveButton listingId={listing.id} initialSaved={!!savedByViewer} initialCount={saveCount} variant="box" disabled={isOwner} className="ml-3" />
           </div>
 
@@ -141,6 +152,11 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
               <Icon name="pin" size={20} filled />
             </div>
           </div>
+
+          {/* M2 / D2 "report link" (not on your own listing) */}
+          {!isOwner && (
+            <ReportLink kind="listing" targetId={listing.id} person={{ id: listing.seller.id, name: listing.seller.name }} loggedIn={!!session} />
+          )}
         </div>
       </div>
 
@@ -170,13 +186,13 @@ async function ListingView({ params }: { params: Promise<{ id: string }> }) {
           <span className="type-body-s text-muted">{T.priceLabel}</span>
           <span className="type-price-m text-ink-strong">{price}</span>
         </div>
-        <PrimaryAction listingId={listing.id} isOwner={isOwner} />
+        <PrimaryAction listingId={listing.id} isOwner={isOwner} suspended={suspended} />
       </div>
     </>
   );
 }
 
-function Head({ listing, price, categoryLabel, now, isOwner }: { listing: ListingDetail; price: string; categoryLabel?: string; now: Date; isOwner: boolean }) {
+function Head({ listing, price, categoryLabel, now, isOwner, canOffer }: { listing: ListingDetail; price: string; categoryLabel?: string; now: Date; isOwner: boolean; canOffer: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <h1 className="type-h2 text-ink-strong lg:type-h1">{listing.title}</h1>
@@ -184,7 +200,7 @@ function Head({ listing, price, categoryLabel, now, isOwner }: { listing: Listin
         <span className="type-price-l text-ink-strong">{price}</span>
         {listing.status === "reserved" && <Badge tone="info">Reserved</Badge>}
         {listing.status === "sold" && <Badge tone="neutral">Sold</Badge>}
-        {listing.negotiable && !isOwner && listing.status === "active" && (
+        {listing.negotiable && !isOwner && canOffer && listing.status === "active" && (
           <MakeOfferButton
             listingId={listing.id}
             listing={{
@@ -206,7 +222,8 @@ function Head({ listing, price, categoryLabel, now, isOwner }: { listing: Listin
 }
 
 // Buyer: "Chat with seller" (form → startChat: opens or creates the room, works before JS loads). Owner: "Edit listing".
-function PrimaryAction({ listingId, isOwner, className }: { listingId: string; isOwner: boolean; className?: string }) {
+function PrimaryAction({ listingId, isOwner, suspended, className }: { listingId: string; isOwner: boolean; suspended: { until: string | null } | null; className?: string }) {
+  if (!isOwner && suspended) return <SuspendedChatButton label={T.chat} until={suspended.until} className={className} />;
   return isOwner ? (
     <Link href={`/listings/${listingId}/edit`} className={buttonStyles({ type: "secondary", className })}>
       {T.edit}

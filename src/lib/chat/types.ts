@@ -21,6 +21,8 @@ export type RoomPoll = {
   dealDone: boolean;
   /** I already reviewed this deal (banner shows "Review sent" instead of the button). */
   reviewedByMe: boolean;
+  /** One of the two blocked the other: no sending (composer replaced by a notice). */
+  blocked: boolean;
 };
 
 export type ChatListItem = {
