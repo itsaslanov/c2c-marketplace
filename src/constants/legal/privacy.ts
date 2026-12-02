@@ -50,7 +50,8 @@ export const PRIVACY: LegalDoc = {
         "When you use the service:",
         {
           list: [
-            "Listings: title, description, price, condition, category, photos, area and an optional meet-up spot that you type.",
+            "Listings: title, description, price, condition, category, photos, area and an optional meet-up spot. If you pick the spot from the map search, we also store that place's map position (a public place such as a station, never your home) and show it on a map on the listing.",
+            "If you tap \"Use my current location\", your browser asks for your permission and sends your current position once. We send it to NAVER Cloud only to find your city and district, then discard it: we don't store or log your position.",
             "Chat messages and price offers, items you save, reviews you give and receive, who you marked as the buyer of a sold item, people you block, and reports you send or that are made about you.",
             "Moderation records: warnings, suspensions, bans and hidden content, with the reason.",
             "If you edit or delete a chat message, the other person sees the new text or \"This message was deleted\", but we keep the text as you first sent it, privately, so a report about that message can still be checked. Only our moderators see it, and only when the message is reported.",
@@ -65,7 +66,7 @@ export const PRIVACY: LegalDoc = {
             "Basic server logs of page requests (IP address, page, time), kept by our hosting provider for a short time.",
           ],
         },
-        "We don't collect your phone number, resident registration number, ID or real-name verification, exact address, device location (GPS), or payment details, and we don't use advertising or analytics trackers. We don't ask for sensitive information (such as health or beliefs); please don't put it in listings or chats.",
+        "We don't collect your phone number, resident registration number, ID or real-name verification, exact address, or payment details, we don't store your device location (GPS), and we don't use advertising or analytics trackers. We don't ask for sensitive information (such as health or beliefs); please don't put it in listings or chats.",
       ],
     },
     {
@@ -107,6 +108,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             "Supabase Pte. Ltd.: database and photo storage. Servers in Tokyo, Japan. All the information in section 2, kept as described in section 7. Contact: privacy@supabase.com.",
             "Vercel Inc.: website hosting and our server code. Servers in Tokyo, Japan, with pages delivered from the location nearest to you. Your IP address and the pages you request, in short-lived server logs. Contact: privacy@vercel.com.",
+            "NAVER Cloud Corp.: maps on listings, place search for meet-up spots, and finding your city and district when you tap \"Use my current location\". Servers in Korea. Your search words and, when you use it, your position for that one lookup; when a map is shown, your browser loads it from NAVER, which sees your IP address. Contact: https://www.ncloud.com/support/question.",
             "Plus Five Five, Inc. (Resend): sends login-code emails. Servers in Japan and the United States. Your email address and the code, kept only as long as needed to deliver the email and keep delivery records. Contact: support@resend.com.",
           ],
         },
