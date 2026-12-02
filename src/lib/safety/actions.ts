@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { REPORT_COPY, REPORT_LIMITS, isReportReason, type ReportKind } from "@/constants/reports";
+import { MODERATION } from "@/constants/admin";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 
@@ -43,8 +44,19 @@ export async function submitReport(input: { kind: ReportKind; targetId: string; 
   if (!open) {
     await prisma.report.create({ data: { reporterId: me, targetType: kind, reportedUserId, listingId, reason: input.reason, details } });
   }
+  if (listingId) await autoHideIfNeeded(listingId);
   if (input.alsoBlock) await upsertBlock(me, reportedUserId);
   return { ok: true };
+}
+
+/** Open reports from MODERATION.autoHideReporters different people hide the listing until an admin reviews it. */
+async function autoHideIfNeeded(listingId: string) {
+  const reporters = await prisma.report.groupBy({ by: ["reporterId"], where: { listingId, status: "open" } });
+  if (reporters.length < MODERATION.autoHideReporters) return;
+  await prisma.listing.updateMany({
+    where: { id: listingId, hiddenAt: null },
+    data: { hiddenAt: new Date(), hiddenReason: "auto" },
+  });
 }
 
 async function upsertBlock(blockerId: string, blockedId: string) {

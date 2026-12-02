@@ -1,21 +1,13 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { siteConfig } from "@/config/site";
-import { requireUser } from "@/lib/session";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { getOpenReportCount } from "@/lib/admin/queries";
+import { requireAdmin } from "@/lib/session";
+import { avatarUrl } from "@/lib/storage";
 
-// Admin shell (Figma page 04, 1440). Only role = admin, checked on the server.
-// (proxy.ts already sent logged-out visitors to /login.)
-const adminLinks = [
-  ["/admin", "Dashboard"],
-  ["/admin/reports", "Reports"],
-  ["/admin/listings", "Listings"],
-  ["/admin/users", "Users"],
-  ["/admin/reviews", "Reviews"],
-  ["/admin/audit-log", "Audit log"],
-] as const;
-
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+// Admin shell (Figma 04 Admin, 1440): sidebar + main (padding 32/40/48/40, gap 24).
+// Only role = admin, checked on the server; everyone else gets a 404 so the area doesn't reveal itself.
+// (Every admin action also re-checks the role on the server.)
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <Suspense fallback={null}>
       <AdminGate>{children}</AdminGate>
@@ -23,25 +15,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 }
 
-// Reads the session (per request), so it renders inside <Suspense>.
-// Non-admins get a 404, so the admin area doesn't reveal that it exists.
 async function AdminGate({ children }: { children: React.ReactNode }) {
-  const user = await requireUser("/admin");
-  if (user.role !== "admin") notFound();
+  const user = await requireAdmin("/admin");
+  const openReports = await getOpenReportCount();
 
   return (
-    <div className="flex flex-1">
-      <aside className="w-56 shrink-0 border-r border-line p-4">
-        <p className="type-label-m mb-4 text-ink-strong">{siteConfig.name} Admin</p>
-        <nav className="flex flex-col gap-2">
-          {adminLinks.map(([href, label]) => (
-            <Link key={href} href={href} className="type-body-s text-muted hover:text-ink">
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </aside>
-      <main className="flex-1">{children}</main>
+    <div className="flex min-h-screen flex-1 bg-bg">
+      <AdminSidebar openReports={openReports} me={{ name: user.name, avatarUrl: avatarUrl(user.image) }} />
+      <main className="flex min-w-0 flex-1 flex-col gap-6 px-10 pt-8 pb-12">{children}</main>
     </div>
   );
 }

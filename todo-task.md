@@ -18,12 +18,14 @@
 - 💬 **Chat + Make offer**: polling chat, offer cards (accept / decline / counter), Reserve from chat
 - 🤝 **Deal done + reviews**: "Who bought it?", deal-done banner in chat, Leave a review, ratings on profiles
 - 🚩 **Reports + blocking**: report listings / users, block from profile or chat, Blocked users in settings
+- 🧑‍💼 **Admin**: dashboard, reports queue, listings, users + user detail (warn / suspend / ban / lift), reviews (swap +
+  abusive-word flags), audit log, auto-hide after 3 reports, warned / suspended banners for users
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🎯 Next session
 
-1. 🧑‍💼 **Admin pages** (A1–A7): reports queue, warn / suspend users, reviews, audit log (`AdminAction`).
-2. 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA).
+1. 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA). Then add "Appeal this decision" +
+   "Community rules" links to the warned / suspended banners (M21–M23).
 
 ## 🚧 Next up
 

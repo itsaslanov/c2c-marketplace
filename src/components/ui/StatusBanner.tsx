@@ -17,10 +17,12 @@ type StatusBannerProps = {
   title: string;
   reason?: string;
   action?: { label: string; href: string };
+  /** Extra rows under the reason (M22 "You can still… / You can't…"). */
+  children?: React.ReactNode;
   className?: string;
 };
 
-export function StatusBanner({ tone, title, reason, action, className }: StatusBannerProps) {
+export function StatusBanner({ tone, title, reason, action, children, className }: StatusBannerProps) {
   const t = tones[tone];
   return (
     <div role={tone === "info" ? "status" : "alert"} className={cn("flex flex-col gap-2.5 rounded-[14px] p-4", t.box, className)}>
@@ -29,6 +31,7 @@ export function StatusBanner({ tone, title, reason, action, className }: StatusB
         <p className="type-label-m">{title}</p>
       </div>
       {reason && <p className="type-body-s text-ink">{reason}</p>}
+      {children}
       {action && (
         <Link href={action.href} className="type-label-m self-start text-ink-strong underline-offset-2 hover:underline">
           {action.label}

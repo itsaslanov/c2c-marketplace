@@ -31,6 +31,8 @@ model User {
   image               String?
   role                Role       @default(user)
   status              UserStatus @default(active)
+  /// "Suspend 7 days": when it ends. null + status suspended = banned (no end).
+  suspendedUntil      DateTime?
   /// Home area (Figma M16 "Your area"): city slug + district from src/constants/areas.ts.
   city                String?
   district            String?
@@ -47,16 +49,17 @@ model User {
   accounts        Account[]
   listings        Listing[]
   favorites       Favorite[]
-  buyingChats     ChatRoom[] @relation("ChatBuyer")
-  sellingChats    ChatRoom[] @relation("ChatSeller")
+  buyingChats     ChatRoom[]    @relation("ChatBuyer")
+  sellingChats    ChatRoom[]    @relation("ChatSeller")
   messages        Message[]
-  purchases       Listing[]  @relation("ListingBuyer")
-  reviewsWritten  Review[]   @relation("ReviewAuthor")
-  reviewsReceived Review[]   @relation("ReviewSubject")
-  reportsMade     Report[]   @relation("ReportAuthor")
-  reportsAgainst  Report[]   @relation("ReportedUser")
-  blocking        Block[]    @relation("Blocker")
-  blockedBy       Block[]    @relation("Blocked")
+  purchases       Listing[]     @relation("ListingBuyer")
+  reviewsWritten  Review[]      @relation("ReviewAuthor")
+  reviewsReceived Review[]      @relation("ReviewSubject")
+  reportsMade     Report[]      @relation("ReportAuthor")
+  reportsAgainst  Report[]      @relation("ReportedUser")
+  blocking        Block[]       @relation("Blocker")
+  blockedBy       Block[]       @relation("Blocked")
+  adminActions    AdminAction[]
 }
 
 // ---------- Listings ----------
@@ -86,32 +89,35 @@ enum Category {
 }
 
 model Listing {
-  id          String        @id @default(cuid())
-  sellerId    String
-  seller      User          @relation(fields: [sellerId], references: [id])
+  id           String        @id @default(cuid())
+  sellerId     String
+  seller       User          @relation(fields: [sellerId], references: [id])
   /// "Who bought it?" (Figma M26): the buyer picked from the seller's chats when marking sold.
   /// null = sold to someone outside the app (no review), or not sold.
-  buyerId     String?
-  buyer       User?         @relation("ListingBuyer", fields: [buyerId], references: [id])
-  soldAt      DateTime?
-  title       String
-  description String
+  buyerId      String?
+  buyer        User?         @relation("ListingBuyer", fields: [buyerId], references: [id])
+  soldAt       DateTime?
+  /// Hidden by moderation (admin, or automatically after reports from 3 different people). Undo = null.
+  hiddenAt     DateTime?
+  hiddenReason String?
+  title        String
+  description  String
   /// KRW, whole won. 0 = "Free". (CHECK price >= 0 in the migration SQL)
-  price       Int
+  price        Int
   /// "Accept price offers" (Figma M4): buyers see "Make offer".
-  negotiable  Boolean       @default(false)
-  condition   Condition
-  category    Category
-  status      ListingStatus @default(active)
+  negotiable   Boolean       @default(false)
+  condition    Condition
+  category     Category
+  status       ListingStatus @default(active)
   /// City slug + district name from src/constants/areas.ts. Never an exact address.
-  city        String
-  district    String?
+  city         String
+  district     String?
   /// Free-text meet-up spot, e.g. "Hapjeong Station". Map pin comes later (Naver Maps).
-  meetSpot    String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  meetSpot     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   /// Soft delete: never hard delete listings.
-  deletedAt   DateTime?
+  deletedAt    DateTime?
 
   photos    ListingPhoto[]
   favorites Favorite[]
@@ -298,6 +304,8 @@ model Review {
   /// Optional, up to 300 characters (CHECK in the migration).
   body       String     @default("")
   createdAt  DateTime   @default(now())
+  /// Hidden by an admin (A6): left out of ratings and review lists.
+  hiddenAt   DateTime?
 
   @@unique([listingId, reviewerId])
   @@index([revieweeId, createdAt(sort: Desc)])
@@ -355,4 +363,38 @@ model Block {
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// ---------- Admin (Figma 04 Admin, A1–A7) ----------
+
+enum AdminActionType {
+  dismiss_report
+  resolve_report
+  hide_listing
+  unhide_listing
+  warn_user
+  suspend_user
+  ban_user
+  lift_suspension
+  clear_warning
+  hide_review
+  unhide_review
+}
+
+/// Audit log (A7): every admin action, who did it, on what, and why. Never edited or deleted.
+model AdminAction {
+  id          String          @id @default(cuid())
+  adminId     String
+  admin       User            @relation(fields: [adminId], references: [id])
+  action      AdminActionType
+  /// "listing" | "user" | "report"
+  targetType  String
+  targetId    String
+  /// Name / title at the time of the action (the target may change or be deleted later).
+  targetLabel String
+  note        String          @default("")
+  createdAt   DateTime        @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([targetType, targetId])
 }
