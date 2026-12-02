@@ -1,6 +1,7 @@
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { Wordmark } from "@/components/layout/Wordmark";
+import { enabledSocialProviders } from "@/lib/social-providers";
 
 export const metadata = { title: "Sign in" };
 
@@ -9,7 +10,7 @@ export default function LoginPage() {
   return (
     <AuthShell>
       <Wordmark className="self-start" />
-      <SignInForm />
+      <SignInForm providers={enabledSocialProviders()} />
     </AuthShell>
   );
 }

@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { ListingFormSkeleton } from "@/components/loading/skeletons";
+import { LinkKakaoCard } from "@/components/account/LinkKakao";
 import { ListingForm, ListingFormMobileHeader } from "@/components/listing/ListingForm";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { LISTING_COPY as T } from "@/constants/listings";
+import { canSell } from "@/lib/account/kakao";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Sell an item" };
@@ -35,6 +37,10 @@ async function SellGate() {
         <StatusBanner tone="suspended" title="Your account is suspended" reason="Suspended accounts can't post listings." />
       </div>
     );
+  }
+  // Selling needs a linked Kakao account (M17 / D16). Linking brings the user straight back here.
+  if (!(await canSell(user.id))) {
+    return <LinkKakaoCard returnTo="/listings/new" className="mx-auto max-w-[440px] lg:border lg:border-line" />;
   }
   return <ListingForm />;
 }

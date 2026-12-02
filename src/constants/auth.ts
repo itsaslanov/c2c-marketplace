@@ -19,13 +19,18 @@ export const EMAIL_CODE = {
 /** sessionStorage key that carries the email from /login to /login/code (kept out of the URL for privacy). */
 export const LOGIN_EMAIL_STORAGE_KEY = "login-email";
 
+/** Social sign-in providers (Better Auth ids). Which ones are on: src/lib/social-providers.ts. */
+export type SocialProvider = "kakao" | "google";
+
 export const AUTH_COPY = {
   welcome: (name: string) => `Welcome to ${name}`,
   // Figma text is cut off after "across Kor…"; ending assumed.
   intro: "Buy and sell secondhand with people across Korea.",
   kakao: "Continue with Kakao",
   google: "Continue with Google",
-  socialSoon: "Kakao and Google sign-in are coming soon.",
+  socialSoon: "More sign-in options are coming soon.",
+  socialOff: "Not available yet",
+  redirecting: "Opening…",
   or: "or",
   email: "Email",
   emailPlaceholder: "you@example.com",
@@ -54,4 +59,31 @@ export const AUTH_COPY = {
     sendFailed: "We couldn't send the code. Try again.",
     generic: "Something went wrong. Try again.",
   },
+  // Kakao / Google come back to /login?error=<code> (Better Auth OAuth callback codes) when something fails.
+  socialErrors: {
+    email_not_found: "Your Kakao or Google account didn't share an email address. Allow email access and try again, or use the email code.",
+    email_not_verified: "That account's email isn't verified. Verify it there first, or use the email code.",
+    access_denied: "Sign-in was cancelled.",
+    generic: "We couldn't sign you in with that account. Try again, or use the email code.",
+  } as Record<string, string>,
+} as const;
+
+/** Link Kakao to sell (Figma M17 / D16) + the Verification row in settings (M18 / D17). */
+export const LINK_KAKAO_COPY = {
+  title: "Link Kakao to start selling",
+  // Figma text is cut off after "We nev…"; ending assumed.
+  intro: (name: string) => `It keeps ${name} safe from fake accounts. We never post anything or message your friends.`,
+  benefits: [
+    "Get a Verified badge on your listings",
+    "One account per person, fewer scams",
+    // Figma: "We only receive your Kakao ID". Kakao login also needs the email + nickname consent items.
+    "We only receive your Kakao ID, email and nickname",
+  ],
+  link: "Link with Kakao",
+  notNow: "Not now",
+  redirecting: "Opening Kakao…",
+  errors: {
+    account_already_linked_to_different_user: "This Kakao account is already linked to another account. Use a different Kakao account.",
+    generic: "We couldn't link your Kakao account. Try again.",
+  } as Record<string, string>,
 } as const;

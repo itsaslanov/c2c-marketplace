@@ -31,10 +31,19 @@ export const PRIVACY: LegalDoc = {
         "When you sign up and set up your account (you type these in):",
         {
           list: [
-            `Required: email address, to sign you in with a ${EMAIL_CODE.length}-digit code and to contact you about your account.`,
+            `Required: email address, to sign you in (with a ${EMAIL_CODE.length}-digit code, or through Kakao or Google) and to contact you about your account.`,
             "Required: display name and your area (city and district), shown on your profile and listings.",
             "Optional: a profile photo.",
             "The time you accepted the Terms and this policy.",
+          ],
+        },
+        "If you choose to sign in with, or link, a Kakao or Google account (you agree to this on their screen):",
+        {
+          list: [
+            "Kakao (Kakao Corp.): your Kakao account ID (a number), the email address of your Kakao account and your Kakao nickname.",
+            "Google (Google LLC): your Google account ID, email address and name.",
+            "We use the account ID to sign you in and to show that your account is linked to Kakao (the Verified badge; one Kakao account can belong to only one account here). The nickname or name is only suggested as your display name, which you can change. We don't receive your password, and we don't ask Kakao or Google for your profile photo, phone number, friends, age or gender.",
+            "We don't keep the sign-in keys (access tokens) Kakao or Google send us, so we can't read or do anything in your Kakao or Google account.",
           ],
         },
         "When you use the service:",
@@ -74,7 +83,7 @@ export const PRIVACY: LegalDoc = {
       id: "public",
       title: "4. What other people can see",
       blocks: [
-        "Anyone can see your display name, profile photo, area (city and district), the year you joined, your listings, your number of sales, and reviews and ratings about you.",
+        "Anyone can see your display name, profile photo, area (city and district), the year you joined, your listings, your number of sales, reviews and ratings about you, and whether your account is linked to Kakao (the Verified badge). Your Kakao or Google account ID, email and nickname are never shown.",
         "The person you chat with sees your messages and offers. Your email address is never shown to other users, and we never show your exact address.",
       ],
     },
@@ -98,6 +107,7 @@ export const PRIVACY: LegalDoc = {
             "Plus Five Five, Inc. (Resend): sends login-code emails. Servers in Japan and the United States. Your email address and the code, kept only as long as needed to deliver the email and keep delivery records. Contact: support@resend.com.",
           ],
         },
+        "Kakao and Google are not our service providers: when you choose to sign in or link with them, you sign in on their own site under their own privacy policies, and they send us the items listed in section 2. We don't send them your information.",
         "These servers are outside Korea, so your information is transferred abroad (국외 이전). How: over encrypted internet connections, each time you use the service (for example when you sign in, post or chat). We rely on PIPA Art. 28-8(1)(3): the transfer is needed to provide the service you signed up for, and we tell you about it in this policy. The providers keep the information only as long as described in section 7, or until our contract with them ends.",
         "You can refuse the transfer by not creating an account, or by deleting it. We can't run the service without these providers, so you then won't be able to use it.",
         "If we add or change a provider, we'll update this section before the change.",
@@ -109,13 +119,13 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           list: [
-            "Your account information: until you delete your account.",
+            "Your account information, including a linked Kakao or Google account ID: until you delete your account.",
             `Login codes: they expire after ${EMAIL_CODE.expiresInSeconds / 60} minutes and are stored only in scrambled (hashed) form.`,
             "Sign-in sessions (with IP address and browser type): until you log out or the session expires after 7 days without use.",
             "Login-code limit counters: a few minutes, until the limit window ends.",
           ],
         },
-        `When you delete your account, it is hidden and you are logged out everywhere straight away. You can restore it by logging in within ${ACCOUNT_DELETION.graceDays} days. After that we permanently delete your name, email address, profile photo, area, your listings' text and photos, your saved items and your logins.`,
+        `When you delete your account, it is hidden and you are logged out everywhere straight away. You can restore it by logging in within ${ACCOUNT_DELETION.graceDays} days. After that we permanently delete your name, email address, profile photo, area, your listings' text and photos, your saved items and your logins (including any linked Kakao or Google account).`,
         "Some records stay after that, without your name, because other people rely on them: messages you sent in chats (shown as from a deleted user, for as long as the other person's chat exists), reviews you wrote, and reports and moderation records. We keep moderation records to protect other users, for example to stop someone who was banned from coming back, and to handle disputes and lawful requests.",
         "If a law requires us to keep certain records for longer, we keep only those, separately from other data, only for the required time, and we list them here.",
       ],
