@@ -30,7 +30,7 @@ const validClientId = (id: unknown) => (typeof id === "string" && /^[A-Za-z0-9-]
 /** Find or create the room for (listing, buyer). Returns null when chatting isn't allowed. */
 async function openRoom(listingId: string, buyerId: string) {
   const listing = await prisma.listing.findFirst({
-    where: { id: listingId, deletedAt: null },
+    where: { id: listingId, deletedAt: null, hiddenAt: null },
     select: { id: true, sellerId: true, status: true, negotiable: true, price: true },
   });
   if (!listing) return { error: E.notFound } as const;

@@ -111,6 +111,7 @@ export async function getFeedPage(
   const rows = await prisma.listing.findMany({
     where: {
       deletedAt: null,
+      hiddenAt: null, // hidden by moderation
       status: { not: "sold" }, // matches the partial feed indexes
       ...searchWhere(filters.q),
       ...((filters.seller || blocked.length > 0) && {

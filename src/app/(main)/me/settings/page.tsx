@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { AccountStatusBanner } from "@/components/safety/AccountStatusBanner";
 import { AccountSettings } from "@/components/profile/AccountSettings";
 import { Icon } from "@/components/ui/Icon";
 import { PROFILE_COPY as T } from "@/constants/profile";
@@ -23,6 +25,7 @@ export default function SettingsPage() {
 
 async function Settings() {
   const user = await requireUser("/me/settings");
+  await connection(); // "suspended for N days" depends on the current time
   const blocked = await getMyBlockedUsers(user.id);
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
@@ -56,6 +59,13 @@ async function Settings() {
 
         <div className="flex-1 lg:rounded-lg lg:border lg:border-line lg:bg-card lg:p-10">
           <h1 className="type-h1 mb-7 hidden text-ink-strong lg:block">{T.profileAndAccount}</h1>
+          {/* M21 / M22: warned or suspended banner above the profile */}
+          <AccountStatusBanner
+            status={user.status}
+            suspendedUntil={user.suspendedUntil ? new Date(user.suspendedUntil) : null}
+            now={new Date()}
+            className="mb-7"
+          />
           <AccountSettings
             data={{
               name: profile.name,

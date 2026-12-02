@@ -32,6 +32,8 @@ import { OfferSheet } from "./OfferSheet";
 export type RoomViewProps = {
   /** I blocked the other person (for the menu's Block / Unblock label). */
   iBlockedOther: boolean;
+  /** M23: I'm suspended → no composer / offers, this text instead (null = not suspended). */
+  suspendedNote: string | null;
   roomId: string;
   meId: string;
   isSeller: boolean;
@@ -60,7 +62,7 @@ function merge(current: ChatMessage[], incoming: ChatMessage[]) {
   return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
 }
 
-export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, iBlockedOther }: RoomViewProps) {
+export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, iBlockedOther, suspendedNote }: RoomViewProps) {
   const [iBlocked, setIBlocked] = useState(iBlockedOther);
   const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -197,7 +199,7 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, 
           </Button>
         )}
         {listingStatus === "sold" && <span className="type-label-m text-muted">{DEAL.sold}</span>}
-        {listing.available && !blocked && !isSeller && listing.negotiable && listingStatus !== "sold" && (
+        {listing.available && !blocked && !suspendedNote && !isSeller && listing.negotiable && listingStatus !== "sold" && (
           <Button variant="secondary" size="m" onClick={() => setOfferOpen("offer")}>
             {T.offerButton}
           </Button>
@@ -275,7 +277,9 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, 
       {actionError && <p className="type-body-s shrink-0 bg-danger-soft px-4 py-2 text-danger">{actionError}</p>}
 
       {/* Composer */}
-      {blocked ? (
+      {suspendedNote ? (
+        <p className="type-body-s shrink-0 border-t border-line bg-danger-soft px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-danger lg:pb-4">{suspendedNote}</p>
+      ) : blocked ? (
         <p className="type-body-s shrink-0 border-t border-line bg-card px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-muted lg:pb-4">{SAFETY.chatBlocked}</p>
       ) : listing.available ? (
         <form onSubmit={onSend} className="flex shrink-0 items-center gap-2 border-t border-line bg-card px-4 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] lg:pb-3">
