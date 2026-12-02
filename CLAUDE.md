@@ -279,6 +279,8 @@ src/
   from `globals.css`. No raw hex, no Tailwind default colours (gray-500 etc.), no ad-hoc font sizes.
 - Build screens from `src/components/ui`; don't restyle a component inline, add a variant instead.
 - Icons: `<Icon name="heart" />` (Figma names, Lucide underneath, stroke 1.75). Join classes with `cn()` from `src/lib/cn.ts`.
+  `cn()` only joins (no tailwind-merge): don't pass `hidden` to a component whose base class sets a display
+  (Button / buttonStyles = inline-flex): both apply and the display wins. Hide a wrapper instead (`hidden lg:block`).
 - Prices: `formatPrice()` from `src/lib/format.ts`. Condition levels: `src/constants/condition.ts`.
 - Every Server Action: validate input → check session + user status → do the work → return a typed result.
 - Testing for v1: `TODO: decide` (none / Vitest for helpers / Playwright for main flows).
