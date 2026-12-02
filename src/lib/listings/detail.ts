@@ -24,7 +24,7 @@ export async function getSellerSalesCount(sellerId: string) {
 /** "More from Minji": the seller's other visible listings, newest first. */
 export async function getMoreFromSeller(sellerId: string, excludeId: string, now: Date, viewerId?: string | null, take = 4): Promise<FeedCard[]> {
   const rows = await prisma.listing.findMany({
-    where: { sellerId, id: { not: excludeId }, deletedAt: null, status: { not: "sold" } },
+    where: { sellerId, id: { not: excludeId }, deletedAt: null, hiddenAt: null, status: { not: "sold" } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
     select: cardSelect,

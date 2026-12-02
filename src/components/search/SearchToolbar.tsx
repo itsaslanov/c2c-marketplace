@@ -87,7 +87,7 @@ export function SearchToolbar({ filters }: { filters: FeedFilters }) {
       </div>
 
       <ResponsiveDialog open={open} onClose={() => setOpen(false)} title={T.filters}>
-        <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto">
+        <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto *:shrink-0">
           <Group title={FILTER_COPY.category}>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setDraft((d) => ({ ...d, category: undefined }))} className={chip(!draft.category)}>

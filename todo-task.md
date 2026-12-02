@@ -1,4 +1,4 @@
-# 📌 Reminder
+# 📌 To-do tasks
 
 ## ✅ Done so far
 
@@ -17,23 +17,25 @@
 - 🗑️ **Delete account**: type DELETE, 30-day grace period, restore by logging in, then full wipe
 - 💬 **Chat + Make offer**: polling chat, offer cards (accept / decline / counter), Reserve from chat
 - 🤝 **Deal done + reviews**: "Who bought it?", deal-done banner in chat, Leave a review, ratings on profiles
+- 🚩 **Reports + blocking**: report listings / users, block from profile or chat, Blocked users in settings
+- 🧑‍💼 **Admin**: dashboard, reports queue, listings, users + user detail (warn / suspend / ban / lift), reviews (swap +
+  abusive-word flags), audit log, auto-hide after 3 reports, warned / suspended banners for users
 - 📸 **Photos**: upload to Supabase Storage (S3 API), browser WebP compression + thumbnails
 
 ## 🎯 Next session
 
-1. 🚩 **Reports + blocking** (M11 / M12, D10 / D11): report a listing / user / message, block users. Needed before real users.
-2. 🧑‍💼 **Admin pages** (A1–A7): reports queue, warn / suspend users, reviews, audit log (`AdminAction`).
+1. 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA). Then add "Appeal this decision" +
+   "Community rules" links to the warned / suspended banners (M21–M23).
 
 ## 🚧 Next up
 
-- 📄 **Terms of Service + Privacy Policy pages**: required before launch (PIPA).
 - 🚀 **Hosting and deploy**: Vercel (Seoul region), real domain, verified Resend domain (emails to everyone),
   daily schedule for the deleted-accounts purge (`CRON_SECRET`).
 
 ## 🔮 Later
 
 - 🟡 Kakao + Google login, "Link Kakao to sell" verified badge
-- ✏️ Edit / delete chat messages (M9 / M10), chat details pane on desktop
+- ✏️ Edit / delete / report chat messages (M9 / M10), chat details pane on desktop
 - 🔔 Notifications (M33 / D29): new messages, offers, price drops
 - 🗺️ Naver Maps for meet-up spots, "Use my current location"
 - 🧹 Small fixes: `.gitattributes` (stop CRLF warnings), per-email login-code limit, top-nav search keeps your words

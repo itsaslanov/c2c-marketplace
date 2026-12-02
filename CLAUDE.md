@@ -56,7 +56,15 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done: deal done + reviews: "Who bought it?" sheet (M26) from My listings and chat (`markListingSold`), "Deal done"
   banner in chat (M27), Leave a review /reviews/new (M5), reviews summary + list on the seller profile (M6),
   ratings on profile / seller row / My page.
-- Next: see remainder.md (reports + blocking, admin, Terms/Privacy, deploy).
+- Done: reports + blocking: Report listing (M12) / user (M11) sheets with "Also block", chat ⋯ menu (report/block),
+  Block / Unblock on profiles, Blocked users in settings. Blocks hide listings both ways and stop messages/offers.
+- Done (phase 1, branch feat/admin): admin shell (A1 sidebar, open-reports badge), Reports queue A2 (grouped by target,
+  dismiss / warn / suspend 7 days / ban / hide), Users A4, User detail A5 (warn / suspend / ban / lift), Audit log A7.
+  A listing reported by 3 different people is auto-hidden until an admin decides. Admin code: `src/lib/admin/`.
+- Done (phase 2): Dashboard A1 (KPIs today vs same day last week, Korea time; 30-day chart; needs attention; recent
+  actions), Listings A3 (filters + Hide/Unhide), Reviews A6 (flags: possible review swap, abusive words; Hide/Unhide),
+  warned/suspended banner in settings (M21/M22), "You can't chat right now" sheet + chat composer note (M23).
+- Next: see todo-task.md (Terms/Privacy, deploy).
 - After test mode: Kakao/Google → map → chat → admin.
   Keep this list updated as work is finished.
 
@@ -71,6 +79,7 @@ npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Pr
 npx prisma studio      # browse the database
 npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
 npm run purge:deleted  # wipe accounts whose 30-day deletion grace period ended (same code as the cron route)
+npm run make-admin -- you@example.com            # give the admin role (log in once first); add --remove to take it away
 ```
 Before saying a task is done: `npm run lint` and `npm run build` must pass.
 Dev shows "Cannot read properties of undefined" for a constant that exists (often after adding an export to an
@@ -202,10 +211,18 @@ src/
   state per page with `getSavedIds()` (one query per page, never per card). Can't save your own listing.
 - Listing also has `buyerId` (picked in "Who bought it?", only someone who chatted about it; null = outside the app)
   and `soldAt`. Selling only through `markListingSold`; setting active/reserved clears both.
-- `Review`: one per (listing, reviewer); only the seller and the chosen buyer of a sold listing. rating 1–5,
+- `Review` (+ `hiddenAt`: hidden by an admin, left out of ratings and lists): one per (listing, reviewer); only the seller and the chosen buyer of a sold listing. rating 1–5,
   `tags` (slugs from `src/constants/reviews.ts`), body ≤ 300; CHECKs for rating, length and no self-review.
-- `Report` (who, what: listing/user/message, reason, status) and `Block` (user blocks user).
-- `AdminAction`: audit log of every admin action (admin, action, target, reason, time).
+- `Report`: reporter, `targetType` listing|user|message, `reportedUserId` (always set; the seller for listing reports),
+  `listingId?`, `messageSeq?`, reason slug (`src/constants/reports.ts`), details ≤ 500, status open|resolved|dismissed.
+  A repeat report on the same target while open is not duplicated. CHECK: no self-report.
+- `Block`: PK (blockerId, blockedId), CHECK no self-block. Effects both ways (`src/lib/safety/blocks.ts`): feed/search/
+  profile listings hidden (`getBlockedIds` in `getFeedPage`), listing page 404, no chat messages/offers/new chats.
+- `AdminAction`: audit log of every admin action (admin, action enum, targetType + targetId + targetLabel, note, time),
+  written in the same transaction as the change (`src/lib/admin/actions.ts`).
+- Moderation fields: `User.suspendedUntil` (suspended + date = timed suspension, lifted automatically in `getSession`;
+  suspended + null = ban), `Listing.hiddenAt` / `hiddenReason` ("auto" after 3 distinct reporters, else the admin note).
+  Hidden listings are left out of feed/search/saved/more-from/chat; the page 404s for everyone but the seller and admins.
 
 ## Product rules
 - **Condition** has 4 levels with fixed descriptions (user does not write them):
@@ -225,7 +242,7 @@ src/
 - **Search** (decided): every word must appear in the title or description, case-insensitive (Prisma `contains`
   + `mode: "insensitive"` → ILIKE '%word%', `%`/`_` escaped), max 5 words, served by pg_trgm GIN indexes.
   pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).
-- Users have `role` (user/admin) and `status` (active/warned/suspended).
+- Users have `role` (user/admin) and `status` (active/warned/suspended). Admin pages: `requireAdmin()` (404 for others).
   Warned/suspended users see a status banner; suspended users can't chat or post.
 - Selling requires a linked Kakao account. `TODO: decide` whether buying/chatting also requires it.
 - If an email login and a Kakao/Google account share the same email: `TODO: decide` (auto-link or not).

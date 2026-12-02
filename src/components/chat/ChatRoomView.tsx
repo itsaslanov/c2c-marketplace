@@ -15,6 +15,8 @@ import { formatListingPrice } from "@/lib/format";
 import { makeOffer, pollRoomAction, respondToOffer, sendMessage } from "@/lib/chat/actions";
 import type { ChatMessage, RoomPoll } from "@/lib/chat/types";
 import { setListingStatus } from "@/lib/listings/actions";
+import { ChatMoreMenu } from "@/components/safety/SafetyActions";
+import { REPORT_COPY as SAFETY } from "@/constants/reports";
 import { OfferCard } from "./OfferCard";
 import { OfferSheet } from "./OfferSheet";
 
@@ -28,6 +30,10 @@ import { OfferSheet } from "./OfferSheet";
 // confirmed or marked "Not sent. Tap to retry." (same clientId, so a retry can't duplicate).
 
 export type RoomViewProps = {
+  /** I blocked the other person (for the menu's Block / Unblock label). */
+  iBlockedOther: boolean;
+  /** M23: I'm suspended → no composer / offers, this text instead (null = not suspended). */
+  suspendedNote: string | null;
   roomId: string;
   meId: string;
   isSeller: boolean;
@@ -56,13 +62,15 @@ function merge(current: ChatMessage[], incoming: ChatMessage[]) {
   return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
 }
 
-export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }: RoomViewProps) {
+export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, iBlockedOther, suspendedNote }: RoomViewProps) {
+  const [iBlocked, setIBlocked] = useState(iBlockedOther);
   const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
   const [pending, setPending] = useState<Pending[]>([]);
   const [otherRead, setOtherRead] = useState(initial.otherLastReadSeq);
   const [listingStatus, setListingStatusState] = useState(initial.listingStatus);
   const [dealDone, setDealDone] = useState(initial.dealDone);
   const [reviewedByMe, setReviewedByMe] = useState(initial.reviewedByMe);
+  const [blocked, setBlocked] = useState(initial.blocked);
   const [whoBought, setWhoBought] = useState(false);
   const [text, setText] = useState("");
   const [offerOpen, setOfferOpen] = useState<"offer" | "counter" | null>(null);
@@ -88,6 +96,7 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
       setListingStatusState(res.listingStatus);
       setDealDone(res.dealDone);
       setReviewedByMe(res.reviewedByMe);
+      setBlocked(res.blocked);
       setNow(Date.now());
       return gotNew;
     },
@@ -163,6 +172,10 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
           <span className="type-label-m truncate text-ink-strong">{other.name}</span>
           <span className="type-body-s truncate text-muted">{other.sub}</span>
         </div>
+        <ChatMoreMenu person={{ id: other.id, name: other.name, avatarUrl: other.avatarUrl, sub: other.sub }} blocked={iBlocked} onBlockedChange={(b) => {
+          setIBlocked(b);
+          pollNow();
+        }} />
       </header>
 
       {/* Item strip */}
@@ -186,7 +199,7 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
           </Button>
         )}
         {listingStatus === "sold" && <span className="type-label-m text-muted">{DEAL.sold}</span>}
-        {listing.available && !isSeller && listing.negotiable && listingStatus !== "sold" && (
+        {listing.available && !blocked && !suspendedNote && !isSeller && listing.negotiable && listingStatus !== "sold" && (
           <Button variant="secondary" size="m" onClick={() => setOfferOpen("offer")}>
             {T.offerButton}
           </Button>
@@ -264,7 +277,11 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial }
       {actionError && <p className="type-body-s shrink-0 bg-danger-soft px-4 py-2 text-danger">{actionError}</p>}
 
       {/* Composer */}
-      {listing.available ? (
+      {suspendedNote ? (
+        <p className="type-body-s shrink-0 border-t border-line bg-danger-soft px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-danger lg:pb-4">{suspendedNote}</p>
+      ) : blocked ? (
+        <p className="type-body-s shrink-0 border-t border-line bg-card px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-muted lg:pb-4">{SAFETY.chatBlocked}</p>
+      ) : listing.available ? (
         <form onSubmit={onSend} className="flex shrink-0 items-center gap-2 border-t border-line bg-card px-4 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] lg:pb-3">
           <input
             value={text}

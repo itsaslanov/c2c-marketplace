@@ -1,6 +1,7 @@
 import { CHAT_CONFIG, CHAT_COPY } from "@/constants/chat";
 import { formatListingPrice } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { isBlockedBetween } from "@/lib/safety/blocks";
 import { avatarUrl, publicUrl, thumbKeyFor } from "@/lib/storage";
 import type { ChatListItem, ChatMessage, RoomPoll } from "./types";
 
@@ -110,6 +111,7 @@ export async function pollRoom(room: RoomForUser, userId: string, afterSeq: numb
     listingStatus: fresh?.listing.status ?? room.listing.status,
     dealDone: (fresh?.listing.status ?? room.listing.status) === "sold" && (fresh?.listing.buyerId ?? room.listing.buyerId) === room.buyerId,
     reviewedByMe: !!reviewed,
+    blocked: await isBlockedBetween(room.buyerId, room.sellerId),
   };
 }
 
