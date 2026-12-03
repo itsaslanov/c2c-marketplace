@@ -62,7 +62,7 @@ To build, in this order:
    for hidden listings) and `/users/[id]`. Audit: 13 `alt=""` (fine only for decorative images), exactly one `<h1>` per page.
 4. ✅ 🤝 **Reviews after an "undo"** (built): setting a sold listing back to active / reserved clears `buyerId`, but existing
    reviews stay. Decided: block un-selling once a review exists (server check + disabled menu item with a reason).
-5. 📍 **Meet-up spot → area**: when a place is picked from search, set city + district from its coordinates
+5. ✅ 📍 **Meet-up spot → area** (built): when a place is picked from search, set city + district from its coordinates
    (`locateArea`, server side). Decided: overwrite the chosen area and tell the seller ("Area set to … from the meet-up place").
 6. 📝 **Warning reason templates** for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
    in warn / suspend / ban dialogs.

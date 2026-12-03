@@ -9,7 +9,7 @@ import { StatusBanner } from "@/components/ui/StatusBanner";
 import { MeetSpotPicker } from "./MeetSpotPicker";
 import { PhotoPicker, type PhotoItem } from "./PhotoPicker";
 import { Switch } from "@/components/ui/Switch";
-import { CITIES, getCity } from "@/constants/areas";
+import { CITIES, areaLabel, getCity } from "@/constants/areas";
 import { CATEGORIES } from "@/constants/categories";
 import { CONDITIONS, type ConditionLevel } from "@/constants/condition";
 import { LISTING_COPY as T, LISTING_LIMITS } from "@/constants/listings";
@@ -83,6 +83,12 @@ export function ListingForm({ listingId, initial, initialPhotos = [], maps = { m
   const [city, setCity] = useState(v.city ?? "");
   const [district, setDistrict] = useState(v.district ?? "");
   const districts = getCity(city)?.districts ?? [];
+  // Area of the meet-up place picked from search: it decides the listing's area on save (server overwrites, decided).
+  // A saved listing with coordinates already has its place's area.
+  const [placeArea, setPlaceArea] = useState<{ city: string; district: string | null } | null>(
+    v.meetLat && v.meetLng && v.city ? { city: v.city, district: v.district || null } : null,
+  );
+  const placeAreaDiffers = !!placeArea && (placeArea.city !== city || (placeArea.district ?? "") !== district);
   // Photos live here (outside the keyed <form>) so uploads survive a failed submit.
   const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
   const uploading = photos.some((p) => p.status === "uploading");
@@ -259,7 +265,15 @@ export function ListingForm({ listingId, initial, initialPhotos = [], maps = { m
               setCity(c);
               setDistrict(d ?? "");
             }}
+            onPlaceArea={setPlaceArea}
           />
+
+          {placeArea && (
+            <p role="status" className={cn("type-body-s flex items-center gap-2", placeAreaDiffers ? "text-ink-strong" : "text-muted")}>
+              <Icon name="pin" size={16} className="shrink-0" />
+              {(placeAreaDiffers ? T.areaPlaceWins : T.areaFromPlace)(areaLabel(placeArea.city, placeArea.district))}
+            </p>
+          )}
 
           <p className="type-body-s text-muted">{T.privacy}</p>
         </section>

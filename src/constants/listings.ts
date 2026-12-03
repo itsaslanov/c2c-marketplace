@@ -57,6 +57,9 @@ export const LISTING_COPY = {
   meetSpotHint: "In person only",
   meetSpotPlaceholder: "Search a station or neighborhood",
   privacy: "Buyers see the area, never your exact address.",
+  /** A meet-up place picked from search sets the area (the server does the same on save). */
+  areaFromPlace: (area: string) => `Area set to ${area} from the meet-up place.`,
+  areaPlaceWins: (area: string) => `Your meet-up place is in ${area}, so the listing will show there.`,
   post: "Post listing",
   save: "Save changes",
   saving: "Saving…",
