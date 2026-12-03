@@ -5,8 +5,8 @@ import type { NextConfig } from "next";
 const storageUrl = process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL ? new URL(process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL) : null;
 
 // Sent on every response. Geolocation is allowed for our own origin only while "Use my current location" is on
-// (NEXT_PUBLIC_ENABLE_GEOLOCATION, see src/lib/maps/public.ts); camera, microphone and payment APIs are never used.
-const geolocation = process.env.NEXT_PUBLIC_ENABLE_GEOLOCATION === "true" ? "(self)" : "()";
+// (on unless NEXT_PUBLIC_ENABLE_GEOLOCATION="false", see src/lib/maps/public.ts); camera, microphone and payment are never used.
+const geolocation = process.env.NEXT_PUBLIC_ENABLE_GEOLOCATION === "false" ? "()" : "(self)";
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },

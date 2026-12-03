@@ -24,7 +24,7 @@ export async function searchMeetPlaces(query: string): Promise<{ ok: true; place
  * The coordinates are used for this one lookup only: not stored, not logged (decided, Privacy Policy).
  */
 export async function locateArea(lat: number, lng: number): Promise<{ ok: true; city: string; district: string | null } | Fail> {
-  if (!GEOLOCATION_ENABLED) return { ok: false, error: MAP_COPY.errors.off }; // flag off: the buttons are hidden too
+  if (!GEOLOCATION_ENABLED) return { ok: false, error: MAP_COPY.errors.off }; // switched off: the buttons are hidden too
   if (typeof lat !== "number" || typeof lng !== "number" || !isInKorea(lat, lng)) return { ok: false, error: MAP_COPY.errors.outside };
   const area = await reverseGeocode(lat, lng);
   return area ? { ok: true, city: area.city, district: area.district } : { ok: false, error: MAP_COPY.errors.unknownArea };
