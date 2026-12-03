@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { moderationReason } from "@/constants/moderation";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -135,6 +136,7 @@ async function UserDetail({ params, searchParams }: PageProps<"/admin/users/[id]
                   <span className="type-body-s flex-1 text-muted">{a.admin.name}</span>
                   <span className="type-meta text-muted">{formatAdminTime(a.createdAt)}</span>
                 </div>
+                {a.reason && <p className="type-label-s text-ink-strong">{moderationReason(a.reason)?.label ?? a.reason}</p>}
                 {a.note && <p className="type-body-s text-ink">{a.note}</p>}
               </article>
             ))}

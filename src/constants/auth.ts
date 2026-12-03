@@ -16,6 +16,35 @@ export const EMAIL_CODE = {
   resendTemplateId: "verification-code",
 } as const;
 
+/** Admin step-up (/admin-verify): a fresh email code per session before /admin and every admin action. */
+export const ADMIN_VERIFY = {
+  validHours: 12,
+  codeMinutes: 10,
+  maxAttempts: 5,
+  /** Minimum gap between two codes for the same session. */
+  resendSeconds: 60,
+} as const;
+
+export const ADMIN_VERIFY_COPY = {
+  title: "Confirm it's you",
+  intro: (email: string) => `Admin pages need a fresh code every ${ADMIN_VERIFY.validHours} hours. We'll send a 6-digit code to ${email}.`,
+  sentTo: (email: string) => `We sent a 6-digit code to ${email}. It works for ${ADMIN_VERIFY.codeMinutes} minutes.`,
+  send: "Send code",
+  sending: "Sending…",
+  resend: "Send a new code",
+  verify: "Verify",
+  verifying: "Verifying…",
+  emailSubject: (code: string, site: string) => `${code} is your ${site} admin code`,
+  errors: {
+    notAdmin: "This account can't open admin pages.",
+    wait: (s: number) => `Wait ${s} seconds before asking for a new code.`,
+    sendFailed: "We couldn't send the code. Try again in a minute.",
+    expired: "This code has expired. Send a new one.",
+    wrong: (left: number) => (left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "Too many wrong codes. Send a new one."),
+    format: "Enter the 6-digit code.",
+  },
+} as const;
+
 /** sessionStorage key that carries the email from /login to /login/code (kept out of the URL for privacy). */
 export const LOGIN_EMAIL_STORAGE_KEY = "login-email";
 

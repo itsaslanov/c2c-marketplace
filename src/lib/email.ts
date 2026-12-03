@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { siteConfig } from "@/config/site";
-import { EMAIL_CODE } from "@/constants/auth";
+import { ADMIN_VERIFY_COPY, EMAIL_CODE } from "@/constants/auth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -12,8 +12,17 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const printCodesInTerminal = process.env.NODE_ENV === "development" && process.env.DEV_LOGIN_CODES === "console";
 
 export async function sendLoginCode(email: string, code: string) {
+  await sendCode(email, code, `${code} is your ${siteConfig.name} login code`, "Login");
+}
+
+/** Admin step-up code (/admin-verify). Same template as the login code, its own subject. */
+export async function sendAdminCode(email: string, code: string) {
+  await sendCode(email, code, ADMIN_VERIFY_COPY.emailSubject(code, siteConfig.name), "Admin");
+}
+
+async function sendCode(email: string, code: string, subject: string, kind: "Login" | "Admin") {
   if (printCodesInTerminal) {
-    console.info(`\n[dev] Login code for ${email}: ${code}  (DEV_LOGIN_CODES=console, not emailed)\n`);
+    console.info(`\n[dev] ${kind} code for ${email}: ${code}  (DEV_LOGIN_CODES=console, not emailed)\n`);
     return;
   }
 
@@ -21,13 +30,13 @@ export async function sendLoginCode(email: string, code: string) {
   const { error } = await resend.emails.send({
     from: `${siteConfig.name} <${process.env.EMAIL_FROM}>`,
     to: email,
-    subject: `${code} is your ${siteConfig.name} login code`,
+    subject,
     template: { id: EMAIL_CODE.resendTemplateId, variables: { CODE: code } },
   });
 
   // Log the reason only. Never log the code or the API key (the dev switch above is the only exception).
   if (error) {
-    console.error("[email] login code not sent:", error.name, error.message);
-    throw new Error("Could not send the login code.");
+    console.error(`[email] ${kind.toLowerCase()} code not sent:`, error.name, error.message);
+    throw new Error("Could not send the code.");
   }
 }
