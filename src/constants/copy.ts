@@ -51,3 +51,10 @@ export const SEARCH_COPY = {
 
 /** Screen-reader text for loading placeholders (skeletons). */
 export const LOADING_COPY = { label: "Loading…" } as const;
+
+/** "Test mode" strip (siteConfig.testMode). `{name}` = siteConfig.name. */
+export const TEST_MODE_COPY = {
+  label: "Test mode",
+  short: "Things may change or reset.",
+  long: "We're still testing {name}. Listings, chats and accounts may change or be reset at any time.",
+} as const;
