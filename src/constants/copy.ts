@@ -15,6 +15,8 @@ export const HOME_COPY = {
   seeAll: "See all",
   loadMore: "Load more items",
   loadMoreHint: "New listings are added every few minutes",
+  loading: "Loading…",
+  loadFailed: "Couldn't load more listings. Try again.",
   empty: "No items match these filters yet.",
 } as const;
 
