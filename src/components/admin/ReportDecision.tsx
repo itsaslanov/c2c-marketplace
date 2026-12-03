@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ADMIN_COPY as T } from "@/constants/admin";
 import { decideReports } from "@/lib/admin/actions";
+import { NoteTemplates } from "./NoteTemplates";
 
 type Decision = "dismiss" | "warn" | "suspend" | "ban" | "hide";
 
@@ -32,6 +33,7 @@ export function ReportDecision({ type, targetId, hidden, isSelf, backHref }: { t
         <label htmlFor="admin-note" className="type-label-s text-ink-strong">
           {T.internalNote}
         </label>
+        <NoteTemplates note={note} onChange={setNote} disabled={pending} />
         <textarea
           id="admin-note"
           value={note}
