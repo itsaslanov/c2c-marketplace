@@ -7,7 +7,7 @@ import { AREA_COPY as T, CITIES, getCity } from "@/constants/areas";
 import { MAP_COPY } from "@/constants/maps";
 import { cn } from "@/lib/cn";
 import { locateArea } from "@/lib/maps/actions";
-import { NAVER_MAP_KEY_ID, getBrowserPosition } from "@/lib/maps/public";
+import { GEOLOCATION_ENABLED, NAVER_MAP_KEY_ID, getBrowserPosition } from "@/lib/maps/public";
 
 // Figma M37 · Area picker sheet (modal on desktop): padding 24/24/32/24, gap 14.
 // Step 1: "All of Korea" + cities. Step 2 (head: back + city name H2): search field (44, surface, radius 12),
@@ -68,7 +68,7 @@ export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
     }
   }
 
-  const locationButton = NAVER_MAP_KEY_ID ? (
+  const locationButton = NAVER_MAP_KEY_ID && GEOLOCATION_ENABLED ? (
     <div className="flex flex-col gap-1">
       <button type="button" disabled={locating} onClick={useLocation} className="type-label-m flex items-center gap-2 self-start py-1 text-brand hover:underline disabled:opacity-60">
         <Icon name="pin" size={18} />

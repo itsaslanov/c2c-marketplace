@@ -4,13 +4,14 @@ import type { NextConfig } from "next";
 // Allow next/image to load from NEXT_PUBLIC_STORAGE_PUBLIC_URL, whatever host it points to.
 const storageUrl = process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL ? new URL(process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL) : null;
 
-// Sent on every response. Geolocation stays allowed for our own origin ("Use my current location");
-// camera, microphone and payment APIs are never used, so they're off for us and any embedded frame.
+// Sent on every response. Geolocation is allowed for our own origin only while "Use my current location" is on
+// (NEXT_PUBLIC_ENABLE_GEOLOCATION, see src/lib/maps/public.ts); camera, microphone and payment APIs are never used.
+const geolocation = process.env.NEXT_PUBLIC_ENABLE_GEOLOCATION === "true" ? "(self)" : "()";
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), usb=(), browsing-topics=(), geolocation=(self)" },
+  { key: "Permissions-Policy", value: `camera=(), microphone=(), payment=(), usb=(), browsing-topics=(), geolocation=${geolocation}` },
 ];
 
 const nextConfig: NextConfig = {

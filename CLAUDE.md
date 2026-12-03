@@ -163,6 +163,7 @@ DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal 
 KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   # optional: each provider is on when both are set
 NEXT_PUBLIC_NAVER_MAP_CLIENT_ID, NAVER_MAP_CLIENT_SECRET          # optional: map + current location
 NAVER_SEARCH_CLIENT_ID, NAVER_SEARCH_CLIENT_SECRET                # optional: meet-up place search (NAVER API HUB)
+NEXT_PUBLIC_ENABLE_GEOLOCATION="true"                            # optional: "Use my current location" (off by default, Location Information Act)
 ```
 Only `NEXT_PUBLIC_*` values may reach the browser.
 
