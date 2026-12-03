@@ -2,6 +2,7 @@
 
 import { MAP_CONFIG, MAP_COPY, isInKorea } from "@/constants/maps";
 import { getSession } from "@/lib/session";
+import { GEOLOCATION_ENABLED } from "./public";
 import { type Place, reverseGeocode, searchPlaces } from "./naver";
 
 // Browser → server → Naver (the secret keys never reach the browser).
@@ -23,6 +24,7 @@ export async function searchMeetPlaces(query: string): Promise<{ ok: true; place
  * The coordinates are used for this one lookup only: not stored, not logged (decided, Privacy Policy).
  */
 export async function locateArea(lat: number, lng: number): Promise<{ ok: true; city: string; district: string | null } | Fail> {
+  if (!GEOLOCATION_ENABLED) return { ok: false, error: MAP_COPY.errors.off }; // switched off: the buttons are hidden too
   if (typeof lat !== "number" || typeof lng !== "number" || !isInKorea(lat, lng)) return { ok: false, error: MAP_COPY.errors.outside };
   const area = await reverseGeocode(lat, lng);
   return area ? { ok: true, city: area.city, district: area.district } : { ok: false, error: MAP_COPY.errors.unknownArea };

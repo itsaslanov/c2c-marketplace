@@ -38,5 +38,6 @@ export const MAP_COPY = {
     unknownArea: "We couldn't match your location to an area. Pick it by hand.",
     search: "Place search isn't working right now. Type the spot instead.",
     login: "Please log in again.",
+    off: "Location lookup is turned off. Pick your area by hand.",
   },
 } as const;
