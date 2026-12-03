@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ListingStatus } from "@/generated/prisma/client";
+import { MY_LISTINGS_COPY } from "@/constants/listings";
 import { canSell } from "@/lib/account/kakao";
 import { notifyPriceDrop, notifyReviewRequests } from "@/lib/notifications/notify";
 import { prisma } from "@/lib/prisma";
@@ -27,7 +28,7 @@ async function findOwnListing(userId: string, id: string) {
   if (typeof id !== "string") return null;
   return prisma.listing.findFirst({
     where: { id, sellerId: userId, deletedAt: null },
-    select: { id: true, status: true, price: true, hiddenAt: true, updatedAt: true, photos: { select: { key: true } } },
+    select: { id: true, status: true, price: true, hiddenAt: true, updatedAt: true, buyerId: true, soldAt: true, photos: { select: { key: true } } },
   });
 }
 
@@ -120,6 +121,8 @@ const STATUSES: ListingStatus[] = ["active", "reserved"];
 /**
  * "Mark as reserved / active" (Figma M25 sheet, D22 row buttons, chat "Reserve").
  * Selling goes through markListingSold ("Who bought it?"). Leaving "sold" clears the buyer.
+ * Once the deal has a review it's final (reviews need a sold listing with that buyer): the update only matches
+ * a listing without reviews, in the same statement, so a review saved a moment earlier still blocks it.
  */
 export async function setListingStatus(listingId: string, status: ListingStatus): Promise<ManageResult> {
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
@@ -130,7 +133,11 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
   const listing = await findOwnListing(session.user.id, listingId);
   if (!listing) return { ok: false, error: "This listing doesn't exist or isn't yours." };
 
-  await prisma.listing.update({ where: { id: listingId }, data: { status, buyerId: null, soldAt: null } });
+  const { count } = await prisma.listing.updateMany({
+    where: { id: listingId, sellerId: session.user.id, deletedAt: null, reviews: { none: {} } },
+    data: { status, buyerId: null, soldAt: null },
+  });
+  if (count === 0) return { ok: false, error: MY_LISTINGS_COPY.reviewedLocked };
   refresh();
   return { ok: true };
 }
@@ -147,6 +154,7 @@ export async function getBuyerCandidatesAction(listingId: string): Promise<{ ok:
 /**
  * "Mark as sold" (M26): buyerId = someone who chatted about this listing, or null for "Someone outside".
  * A buyer that isn't one of the listing's chats is rejected (can't pick a random user).
+ * Reviewed deals are final: only re-picking the same buyer is allowed (a no-op), never another buyer or "outside".
  */
 export async function markListingSold(listingId: string, buyerId: string | null): Promise<ManageResult> {
   if (buyerId !== null && typeof buyerId !== "string") return { ok: false, error: "Pick a buyer." };
@@ -161,7 +169,11 @@ export async function markListingSold(listingId: string, buyerId: string | null)
     if (!candidates.some((c) => c.buyerId === buyerId)) return { ok: false, error: "Pick someone who chatted with you about this item." };
   }
 
-  await prisma.listing.update({ where: { id: listingId }, data: { status: "sold", buyerId, soldAt: new Date() } });
+  const { count } = await prisma.listing.updateMany({
+    where: { id: listingId, sellerId: session.user.id, deletedAt: null, OR: [{ reviews: { none: {} } }, ...(buyerId ? [{ buyerId }] : [])] },
+    data: { status: "sold", buyerId, soldAt: listing.status === "sold" && listing.buyerId === buyerId ? listing.soldAt : new Date() },
+  });
+  if (count === 0) return { ok: false, error: MY_LISTINGS_COPY.reviewedLocked };
   // Sold to someone in the app (not already sold before): both are asked to leave a review.
   if (buyerId && listing.status !== "sold") await notifyReviewRequests(listingId, session.user.id, buyerId);
   refresh();

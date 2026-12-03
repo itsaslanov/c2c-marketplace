@@ -98,6 +98,7 @@ npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Pr
                        # src/lib/prisma.ts swaps in a fresh client on the next request; restart dev only if it still complains.
 npx prisma studio      # browse the database
 npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
+                       # local DB only: refuses a remote DATABASE_URL unless ALLOW_SEED=1 (never on production)
 npm run purge:deleted  # wipe accounts whose 30-day deletion grace period ended (same code as the cron route)
 npm run make-admin -- you@example.com            # give the admin role (log in once first); add --remove to take it away
 ```

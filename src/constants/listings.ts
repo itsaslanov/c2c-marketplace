@@ -101,6 +101,9 @@ export const MY_LISTINGS_COPY = {
   deleteConfirm: "Delete",
   cancel: "Cancel",
   actionsTitle: "Listing actions",
+  /** A sold listing with a review is locked: the deal can't be undone or moved to another buyer. */
+  reviewedLocked: "This sale has a review, so it can't be changed.",
+  reviewedNote: "Reviewed · sale is final",
 } as const;
 
 export const SAVED_COPY = {
