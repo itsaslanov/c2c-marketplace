@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { LISTING_COPY } from "@/constants/listings";
+import { LISTING_COPY, PHOTO_VIEWER_COPY } from "@/constants/listings";
 import { cn } from "@/lib/cn";
+import { PhotoViewer } from "./PhotoViewer";
 
 // Figma M2 "gallery" (390×400, swipeable, round 40px buttons, "1 / 5" counter)
 // and D2 "gallery" (664×560 photo radius 16 + 154×116 thumbnails, gap 16, selected = brand border).
+// Tapping a photo opens the full-screen PhotoViewer (zoom, swipe) at that photo.
 const roundButton = "flex size-10 items-center justify-center rounded-full bg-card text-ink shadow-sm";
 
 function SharePhotoButton() {
@@ -51,6 +53,8 @@ function NoPhoto({ className }: { className?: string }) {
 export function ListingGallery({ photos, title, saveButton }: { photos: string[]; title: string; saveButton?: React.ReactNode }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [viewerAt, setViewerAt] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setViewerAt(null), []);
 
   function back() {
     if (window.history.length > 1) router.back();
@@ -70,9 +74,15 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
         {photos.length > 0 ? (
           <div onScroll={onScroll} className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto">
             {photos.map((src, i) => (
-              <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
+              <button
+                key={src + i}
+                type="button"
+                onClick={() => setViewerAt(i)}
+                aria-label={PHOTO_VIEWER_COPY.open(i + 1)}
+                className="relative h-full w-full shrink-0 snap-center"
+              >
                 <Image unoptimized src={src} alt={LISTING_COPY.photoAlt(title, i + 1, photos.length)} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
-              </div>
+              </button>
             ))}
           </div>
         ) : (
@@ -93,7 +103,14 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
       <div className="hidden flex-col gap-4 lg:flex">
         <div className="relative aspect-[664/560] overflow-hidden rounded-[16px]">
           {photos.length > 0 ? (
-            <Image unoptimized src={photos[index]} alt={LISTING_COPY.photoAlt(title, index + 1, photos.length)} fill sizes="664px" preload className="object-cover" />
+            <button
+              type="button"
+              onClick={() => setViewerAt(index)}
+              aria-label={PHOTO_VIEWER_COPY.open(index + 1)}
+              className="absolute inset-0 cursor-zoom-in"
+            >
+              <Image unoptimized src={photos[index]} alt={LISTING_COPY.photoAlt(title, index + 1, photos.length)} fill sizes="664px" preload className="object-cover" />
+            </button>
           ) : (
             <NoPhoto className="h-full" />
           )}
@@ -120,6 +137,8 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
           </div>
         )}
       </div>
+
+      {viewerAt !== null && <PhotoViewer photos={photos} title={title} start={viewerAt} onClose={closeViewer} />}
     </>
   );
 }

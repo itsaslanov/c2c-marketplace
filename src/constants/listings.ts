@@ -139,3 +139,21 @@ export const DEAL_COPY = {
   leaveReview: "Leave a review",
   reviewed: "Review sent",
 } as const;
+
+/** Full-screen photo viewer (tap a listing photo): pinch / double-tap / wheel zoom, swipe between photos. */
+export const PHOTO_VIEWER = {
+  maxScale: 4,
+  doubleTapScale: 2.5,
+  /** Buttons and +/- keys zoom by this factor. */
+  step: 1.5,
+} as const;
+
+export const PHOTO_VIEWER_COPY = {
+  label: "Photos",
+  open: (n: number) => `View photo ${n} full screen`,
+  close: "Close",
+  prev: "Previous photo",
+  next: "Next photo",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+} as const;

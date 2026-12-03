@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CookieNotice } from "@/components/layout/CookieNotice";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { TabBar, TabBarView } from "@/components/layout/TabBar";
 import { TestModeBanner } from "@/components/layout/TestModeBanner";
@@ -17,6 +18,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <Suspense fallback={<TabBarView />}>
         <TabBar />
       </Suspense>
+      <CookieNotice aboveTabBar />
     </>
   );
 }

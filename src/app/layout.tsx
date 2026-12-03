@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
+import { TitleKeeper } from "@/components/layout/TitleKeeper";
 import { siteConfig } from "@/config/site";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -27,7 +28,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${funnelSans.variable} ${funnelDisplay.variable} h-full`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <TitleKeeper />
+      </body>
     </html>
   );
 }
