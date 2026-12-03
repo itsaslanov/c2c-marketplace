@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Cookie,
   Copy,
   Ellipsis,
   Eye,
@@ -80,6 +81,8 @@ const icons = {
   // Not in Figma: Settings → Logged-in devices.
   laptop: Laptop,
   phone: Smartphone,
+  // Not in Figma: cookie notice.
+  cookie: Cookie,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;
