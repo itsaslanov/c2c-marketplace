@@ -40,6 +40,47 @@
 
 ## 🎯 Next session
 
+### 🚨 Production fixes (from the review, checked against the code on 2026-12-03)
+
+Already done, nothing to build:
+- ✅ Only Kakao-linked users can create listings: `createListing` calls `canSell()` on the server
+  (`src/lib/listings/actions.ts`). Off only when the Kakao keys aren't set, on purpose.
+- ✅ Reviews only after "Who bought it?": `getReviewableDeal` needs status sold + a chosen buyer, only the seller or
+  that buyer, unique (listing, reviewer) in the DB.
+- ✅ Missing / hidden / blocked listing → `notFound()` (`src/app/(main)/listings/[id]/page.tsx`).
+- ✅ Kakao friends scope: we ask only `account_email` + `profile_nickname` (`disableDefaultScope`).
+  Left: turn off any unused consent items (friends, talk_message) in the Kakao console.
+
+To build, in this order:
+1. 🛡️ **Security headers** in `next.config.ts` `headers()`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+   `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic off, `geolocation=(self)` for
+   "Use my current location"). Check the Naver map + Kakao/Google redirects still work.
+2. 🤖 **robots.txt + sitemap.xml** (`src/app/robots.ts`, `src/app/sitemap.ts`): disallow `/admin`, `/me`, `/chat`,
+   `/login`, `/onboarding`, `/api`; sitemap = active, non-hidden, non-deleted listings + public pages.
+   Plus `robots: { index: false }` in the admin layout metadata.
+3. 🔎 **SEO per listing**: `generateMetadata` on `/listings/[id]` (title, description, `og:image` = first photo, none
+   for hidden listings) and `/users/[id]`. Audit: 13 `alt=""` (fine only for decorative images), exactly one `<h1>` per page.
+4. 🤝 **Reviews after an "undo"**: setting a sold listing back to active / reserved clears `buyerId`, but existing
+   reviews stay. Decided: block un-selling once a review exists (server check + disabled menu item with a reason).
+5. 📍 **Meet-up spot → area**: when a place is picked from search, set city + district from its coordinates
+   (`locateArea`, server side). Decided: overwrite the chosen area and tell the seller ("Area set to … from the meet-up place").
+6. 📝 **Warning reason templates** for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
+   in warn / suspend / ban dialogs.
+7. 🔐 **Admin step-up**: admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
+   `/admin`, valid 12 h (stored on the session, checked in `requireAdmin()` and every admin action).
+8. 🟡 **Listings from users without Kakao**: posted before the Kakao rule. Check how many exist, then hide them
+   (`hiddenReason` "no Kakao link", one audit row) and show the seller a "Link Kakao to show your listings" note;
+   linking unhides them.
+
+### 🧑‍💼 Admin improvements (after the fixes)
+- 🔍 Listings A3: title search + cursor pagination (now a fixed `take: 100`).
+- 📜 Audit log A7: filters (admin, action, target, date range) + pagination (now the last 200).
+- 🕐 Exact dates (KST, `2026-12-03 14:05`) on hover or beside relative times in admin tables.
+- 🔓 Unsuspend / unban: the "lift" action exists on A5. Check it shows for banned users too and is reachable
+  from the A2 reports queue and A4 list.
+- 🙈 "Hide all listings" of a user from A5. Decided: one audit row with the count, listing IDs in the note/details.
+- 📦 "Other" category: add to `src/constants/categories.ts` + the Prisma enum (migration), filters and the sell form.
+
 
 
 ## 🔮 Later
