@@ -58,3 +58,13 @@ export const TEST_MODE_COPY = {
   short: "Things may change or reset.",
   long: "We're still testing {name}. Listings, chats and accounts may change or be reset at any time.",
 } as const;
+
+/** Cookie notice (first visit). Only essential cookies are used, so it informs, it doesn't ask (see privacy.ts §11). */
+export const COOKIE_NOTICE_COPY = {
+  title: "We use cookies",
+  body: "Only the essential ones that keep you signed in and secure. No ads, no tracking.",
+  learnMore: "Learn more",
+  accept: "Got it",
+} as const;
+/** localStorage key: set once the notice is dismissed. Bump the version to show it again after a change. */
+export const COOKIE_NOTICE_STORAGE_KEY = "cookie-notice-v1";
