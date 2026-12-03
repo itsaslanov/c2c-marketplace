@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ADMIN_COPY as T } from "@/constants/admin";
 import { moderateUser } from "@/lib/admin/actions";
+import { NoteTemplates } from "./NoteTemplates";
 
 type Move = "warn" | "suspend" | "ban" | "lift";
 
@@ -33,6 +34,7 @@ export function UserModeration({ userId, status, banned }: { userId: string; sta
 
   return (
     <div className="flex flex-col gap-2">
+      <NoteTemplates note={note} onChange={setNote} disabled={pending} />
       <textarea
         value={note}
         maxLength={500}

@@ -64,7 +64,7 @@ To build, in this order:
    reviews stay. Decided: block un-selling once a review exists (server check + disabled menu item with a reason).
 5. ✅ 📍 **Meet-up spot → area** (built): when a place is picked from search, set city + district from its coordinates
    (`locateArea`, server side). Decided: overwrite the chosen area and tell the seller ("Area set to … from the meet-up place").
-6. 📝 **Warning reason templates** for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
+6. ✅ 📝 **Warning reason templates** (built) for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
    in warn / suspend / ban dialogs.
 7. 🔐 **Admin step-up**: admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
    `/admin`, valid 12 h (stored on the session, checked in `requireAdmin()` and every admin action).
@@ -100,7 +100,7 @@ To build, in this order:
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
   Communications Secrets Protection Act applies. Location Information Act (위치정보법): "Use my current location"
   sends device position once (not stored); check whether a location-based service report (위치기반서비스사업 신고)
-  is needed, or remove the button. Get a real lawyer's review before monetizing.
+  is needed, or remove the button. The button is now behind `NEXT_PUBLIC_ENABLE_GEOLOCATION` (off by default). Get a real lawyer's review before monetizing.
 
 ## 🧭 Daily routine
 
