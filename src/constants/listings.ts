@@ -106,6 +106,7 @@ export const MY_LISTINGS_COPY = {
   actionsTitle: "Listing actions",
   /** A sold listing with a review is locked: the deal can't be undone or moved to another buyer. */
   reviewedLocked: "This sale has a review, so it can't be changed.",
+  reviewedOtherBuyer: "This item already has reviews from a sale to someone else. You can only mark it sold to that buyer.",
   reviewedNote: "Reviewed · sale is final",
 } as const;
 
