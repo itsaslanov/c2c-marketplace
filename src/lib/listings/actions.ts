@@ -168,7 +168,9 @@ export async function getBuyerCandidatesAction(listingId: string): Promise<{ ok:
 /**
  * "Mark as sold" (M26): buyerId = someone who chatted about this listing, or null for "Someone outside".
  * A buyer that isn't one of the listing's chats is rejected (can't pick a random user).
- * Reviewed deals are final: only re-picking the same buyer is allowed (a no-op), never another buyer or "outside".
+ * Reviewed deals are final: with reviews, only the buyer those reviews are with can be picked (all reviews must be
+ * between the seller and that buyer), never another buyer or "outside". That also lets a listing that was un-sold
+ * before the lock existed (buyer cleared, reviews kept) be marked sold to its real buyer again.
  */
 export async function markListingSold(listingId: string, buyerId: string | null): Promise<ManageResult> {
   if (buyerId !== null && typeof buyerId !== "string") return { ok: false, error: "Pick a buyer." };
@@ -184,10 +186,16 @@ export async function markListingSold(listingId: string, buyerId: string | null)
   }
 
   const { count } = await prisma.listing.updateMany({
-    where: { id: listingId, sellerId: session.user.id, deletedAt: null, OR: [{ reviews: { none: {} } }, ...(buyerId ? [{ buyerId }] : [])] },
+    where: {
+      id: listingId,
+      sellerId: session.user.id,
+      deletedAt: null,
+      // `every` is also true when there are no reviews.
+      reviews: buyerId ? { every: { OR: [{ reviewerId: buyerId }, { revieweeId: buyerId }] } } : { none: {} },
+    },
     data: { status: "sold", buyerId, soldAt: listing.status === "sold" && listing.buyerId === buyerId ? listing.soldAt : new Date() },
   });
-  if (count === 0) return { ok: false, error: MY_LISTINGS_COPY.reviewedLocked };
+  if (count === 0) return { ok: false, error: MY_LISTINGS_COPY.reviewedOtherBuyer };
   // Sold to someone in the app (not already sold before): both are asked to leave a review.
   if (buyerId && listing.status !== "sold") await notifyReviewRequests(listingId, session.user.id, buyerId);
   refresh();
