@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminShellSkeleton } from "@/components/loading/skeletons";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
@@ -8,6 +9,9 @@ import { avatarUrl } from "@/lib/storage";
 // Admin shell (Figma 04 Admin, 1440): sidebar + main (padding 32/40/48/40, gap 24).
 // Only role = admin, checked on the server; everyone else gets a 404 so the area doesn't reveal itself.
 // (Every admin action also re-checks the role on the server.)
+
+// Never in search results (robots.txt also disallows /admin).
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <Suspense fallback={<AdminShellSkeleton />}>

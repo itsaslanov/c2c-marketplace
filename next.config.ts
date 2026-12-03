@@ -26,7 +26,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/me", destination: "/me/listings", permanent: false }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // On every /admin response (redirects and 404s too), not only pages that render the noindex meta tag.
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
   images: {
     remotePatterns: storageUrl

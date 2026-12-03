@@ -52,10 +52,10 @@ Already done, nothing to build:
   Left: turn off any unused consent items (friends, talk_message) in the Kakao console.
 
 To build, in this order:
-1. 🛡️ **Security headers** in `next.config.ts` `headers()`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+1. ✅ 🛡️ **Security headers** (done, `00d775f`) in `next.config.ts` `headers()`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
    `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic off, `geolocation=(self)` for
    "Use my current location"). Check the Naver map + Kakao/Google redirects still work.
-2. 🤖 **robots.txt + sitemap.xml** (`src/app/robots.ts`, `src/app/sitemap.ts`): disallow `/admin`, `/me`, `/chat`,
+2. ✅ 🤖 **robots.txt + sitemap.xml** (done; admin also sends `X-Robots-Tag: noindex`) (`src/app/robots.ts`, `src/app/sitemap.ts`): disallow `/admin`, `/me`, `/chat`,
    `/login`, `/onboarding`, `/api`; sitemap = active, non-hidden, non-deleted listings + public pages.
    Plus `robots: { index: false }` in the admin layout metadata.
 3. 🔎 **SEO per listing**: `generateMetadata` on `/listings/[id]` (title, description, `og:image` = first photo, none
