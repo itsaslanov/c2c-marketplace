@@ -148,6 +148,14 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 - `DATABASE_URL` = Supabase transaction pooler, port 6543, `?pgbouncer=true` (used by the app via PrismaPg).
 - `DIRECT_URL` = Supabase session pooler, port 5432 (used in `prisma.config.ts` for migrations).
 
+### Migrations on the one shared database (decided)
+There is ONE database: local dev, Vercel previews and production all use it. A migration applied from a branch
+changes production immediately, while production still runs the code from `main`.
+- **Only additive migrations for now**: new tables, new nullable columns (or with a default), new indexes,
+  new enum values. These may be applied from a feature branch: the code on `main` ignores them.
+- **No renames, drops or data deletes** (tables, columns, enum values), no column type changes, no NOT NULL on an
+  existing column. If one is ever needed: stop and ask first, don't create or apply it.
+
 ## Environment variables
 All listed in `.env.example` with empty values. Real values only in `.env` (never committed).
 ```
