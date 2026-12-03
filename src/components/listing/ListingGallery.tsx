@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { LISTING_COPY } from "@/constants/listings";
 import { cn } from "@/lib/cn";
 
 // Figma M2 "gallery" (390×400, swipeable, round 40px buttons, "1 / 5" counter)
@@ -70,7 +71,7 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
           <div onScroll={onScroll} className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto">
             {photos.map((src, i) => (
               <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
-                <Image unoptimized src={src} alt={i === 0 ? title : ""} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
+                <Image unoptimized src={src} alt={LISTING_COPY.photoAlt(title, i + 1, photos.length)} fill sizes="100vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />
               </div>
             ))}
           </div>
@@ -92,7 +93,7 @@ export function ListingGallery({ photos, title, saveButton }: { photos: string[]
       <div className="hidden flex-col gap-4 lg:flex">
         <div className="relative aspect-[664/560] overflow-hidden rounded-[16px]">
           {photos.length > 0 ? (
-            <Image unoptimized src={photos[index]} alt={title} fill sizes="664px" preload className="object-cover" />
+            <Image unoptimized src={photos[index]} alt={LISTING_COPY.photoAlt(title, index + 1, photos.length)} fill sizes="664px" preload className="object-cover" />
           ) : (
             <NoPhoto className="h-full" />
           )}

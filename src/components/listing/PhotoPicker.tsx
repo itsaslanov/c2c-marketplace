@@ -104,7 +104,7 @@ export function PhotoPicker({ items, setItems, error }: Props) {
 
         {items.map((p, i) => (
           <div key={p.id} className={cn(tile, "bg-surface")}>
-            <img src={p.preview} alt="" className={cn("size-full object-cover", p.status !== "done" && "opacity-60")} />
+            <img src={p.preview} alt={T.photoPreviewAlt(i + 1)} className={cn("size-full object-cover", p.status !== "done" && "opacity-60")} />
             {i === 0 && p.status === "done" && (
               <span className="type-label-s absolute bottom-1.5 left-1.5 rounded-pill bg-brand px-2 py-0.5 text-action-ink">{T.cover}</span>
             )}

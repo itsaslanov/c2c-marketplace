@@ -1,10 +1,13 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { cardSelect, toCard } from "./feed";
 import type { FeedCard } from "./filters";
 import { getSavedIds } from "@/lib/favorites/queries";
 
-/** One listing for the detail page, or null if it doesn't exist / was deleted. */
-export async function getListing(id: string) {
+/** One listing for the detail page, or null if it doesn't exist / was deleted.
+ * cache(): generateMetadata and the page share one query per request. */
+export const getListing = cache(async function getListing(id: string) {
+  if (typeof id !== "string" || id.length > 64) return null;
   return prisma.listing.findFirst({
     where: { id, deletedAt: null },
     include: {
@@ -12,7 +15,7 @@ export async function getListing(id: string) {
       seller: { select: { id: true, name: true, image: true } },
     },
   });
-}
+});
 
 export type ListingDetail = NonNullable<Awaited<ReturnType<typeof getListing>>>;
 

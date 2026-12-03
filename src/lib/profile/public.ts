@@ -1,8 +1,10 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
 // Public seller profile (/users/[id], Figma M13 / D12). Server only.
 // Only public fields: never email, role, status or exact address.
-export async function getPublicProfile(userId: string) {
+// cache(): generateMetadata and the page share one query per request.
+export const getPublicProfile = cache(async function getPublicProfile(userId: string) {
   if (typeof userId !== "string" || userId.length > 64) return null;
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -19,4 +21,4 @@ export async function getPublicProfile(userId: string) {
   const count = (s: string) => groups.find((g) => g.status === s)?._count._all ?? 0;
 
   return { ...user, salesCount: count("sold"), listingCount: count("active") + count("reserved") };
-}
+});

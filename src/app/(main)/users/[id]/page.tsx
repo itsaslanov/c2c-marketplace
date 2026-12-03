@@ -1,4 +1,5 @@
 import { isKakaoVerified } from "@/lib/account/kakao";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -24,6 +25,26 @@ import { ProfileBlockToggle } from "@/components/safety/ProfileBlockToggle";
 import { ReportLink } from "@/components/safety/SafetyActions";
 import { REPORT_COPY } from "@/constants/reports";
 import { hasBlocked } from "@/lib/safety/blocks";
+import { siteConfig } from "@/config/site";
+
+// Person's name as the title; neutral + noindex when the profile doesn't exist or its owner blocked the viewer.
+export async function generateMetadata({ params }: PageProps<"/users/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const [profile, session] = await Promise.all([getPublicProfile(id), getSession()]);
+  const viewerId = session?.user.id;
+  if (!profile || (viewerId && viewerId !== profile.id && (await hasBlocked(profile.id, viewerId)))) {
+    return { title: T.notFoundTitle, robots: { index: false, follow: false } };
+  }
+  const description = T.metaDescription(profile.name, siteConfig.name);
+  const url = `/users/${profile.id}`;
+  const photo = avatarUrl(profile.image);
+  return {
+    title: profile.name,
+    description,
+    alternates: { canonical: url },
+    openGraph: { siteName: siteConfig.name, title: profile.name, description, url, type: "profile", images: photo ? [{ url: photo, alt: profile.name }] : undefined },
+  };
+}
 
 // Seller profile: Figma M13 (mobile) + D12 (desktop).
 // Mobile: header (back + "Profile" H3) · seller row (avatar 48, name Label/M, meta Body/S) · tabs · grid.
@@ -77,7 +98,7 @@ async function SellerProfile({
         <Link href="/" className="flex size-11 items-center justify-center text-ink">
           <Icon name="chevron-left" label={T.back} />
         </Link>
-        <h1 className="type-h3 text-ink-strong">{T.title}</h1>
+        <p className="type-h3 text-ink-strong" aria-hidden="true">{T.title}</p>
       </header>
 
       <div className="flex flex-col gap-6 px-4 pt-2 pb-8 lg:page-container lg:flex-row lg:items-start lg:gap-12 lg:pt-12 lg:pb-24">
@@ -85,14 +106,14 @@ async function SellerProfile({
         <section className="flex flex-col gap-6 lg:w-[360px] lg:shrink-0 lg:rounded-[16px] lg:border lg:border-line lg:bg-card lg:p-6">
           <div className="flex items-center gap-3 lg:flex-col lg:gap-2 lg:text-center">
             <span className="lg:hidden">
-              <Avatar size={48} src={avatarUrl(profile.image)} />
+              <Avatar size={48} src={avatarUrl(profile.image)} alt={profile.name} />
             </span>
             <span className="hidden lg:block">
-              <Avatar size={72} src={avatarUrl(profile.image)} />
+              <Avatar size={72} src={avatarUrl(profile.image)} alt={profile.name} />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5 lg:items-center lg:gap-2">
               <span className="flex min-w-0 items-center gap-1.5">
-                <h2 className="type-label-m truncate text-ink-strong lg:type-h3">{profile.name}</h2>
+                <h1 className="type-label-m truncate text-ink-strong lg:type-h3">{profile.name}</h1>
                 {verified && <Icon name="verified" size={16} className="shrink-0 text-brand lg:hidden" label={T.verifiedLabel} />}
               </span>
               {/* Mobile meta: "18 sales · Seoul · Member since 2025". Desktop: "Member since 2025 · Seoul". */}

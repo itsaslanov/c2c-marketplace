@@ -16,7 +16,7 @@ export function MobileHomeHeader() {
       </div>
 
       <div className="flex flex-col gap-4 px-4 pt-4">
-        <h1 className="type-h1 text-ink-strong">{HOME_COPY.mobileHeadline}</h1>
+        <p className="type-h1 text-ink-strong">{HOME_COPY.mobileHeadline}</p>
 
         {/* search field: 52 high, pill, padding 0/6/0/16, gap 12 */}
         <Form action="/search" role="search" className="flex h-[52px] items-center gap-3 rounded-pill border border-line bg-card pr-1.5 pl-4 focus-within:border-ink-strong">
