@@ -1,11 +1,37 @@
 // Sample data for local testing: one demo seller + the 8 listings from the Figma home screen.
 // Run: npx prisma db seed   (re-running replaces the demo seller's listings, nothing else)
 // Photos: uploads public/photo/*.png to storage as "seed/<name>.png" (+ "_thumb" copy), like real uploads.
+// Local development only: refuses unless DATABASE_URL points at this machine or ALLOW_SEED=1 is set
+// (our dev setup shares the Supabase database, so seeding there is always a deliberate choice).
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Category, type Condition, type ListingStatus } from "../src/generated/prisma/client";
 import { putObject, thumbKeyFor } from "../src/lib/storage";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1", "host.docker.internal"]);
+
+function assertSeedAllowed() {
+  if (process.env.ALLOW_SEED === "1") return;
+  let host = "";
+  try {
+    host = new URL(process.env.DATABASE_URL ?? "").hostname;
+  } catch {
+    // unparsable or missing URL: treat as not local
+  }
+  if (LOCAL_HOSTS.has(host)) return;
+  console.error(
+    [
+      `Refusing to seed: DATABASE_URL points at "${host || "(not set)"}", not a local database.`,
+      "Seed data (demo seller + sample listings) is for local development only.",
+      "If you really mean this database: ALLOW_SEED=1 npx prisma db seed",
+    ].join("\n"),
+  );
+  process.exit(1);
+}
+
+// Before connecting or uploading anything.
+assertSeedAllowed();
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
