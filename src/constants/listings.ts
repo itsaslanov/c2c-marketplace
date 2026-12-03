@@ -57,6 +57,9 @@ export const LISTING_COPY = {
   meetSpotHint: "In person only",
   meetSpotPlaceholder: "Search a station or neighborhood",
   privacy: "Buyers see the area, never your exact address.",
+  /** A meet-up place picked from search sets the area (the server does the same on save). */
+  areaFromPlace: (area: string) => `Area set to ${area} from the meet-up place.`,
+  areaPlaceWins: (area: string) => `Your meet-up place is in ${area}, so the listing will show there.`,
   post: "Post listing",
   save: "Save changes",
   saving: "Saving…",
@@ -101,6 +104,10 @@ export const MY_LISTINGS_COPY = {
   deleteConfirm: "Delete",
   cancel: "Cancel",
   actionsTitle: "Listing actions",
+  /** A sold listing with a review is locked: the deal can't be undone or moved to another buyer. */
+  reviewedLocked: "This sale has a review, so it can't be changed.",
+  reviewedOtherBuyer: "This item already has reviews from a sale to someone else. You can only mark it sold to that buyer.",
+  reviewedNote: "Reviewed · sale is final",
 } as const;
 
 export const SAVED_COPY = {

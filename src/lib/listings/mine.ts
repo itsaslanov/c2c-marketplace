@@ -31,6 +31,8 @@ export type MyListingRow = {
   status: ListingStatus;
   meta: string;
   thumbUrl: string | null;
+  /** Has a review: the sale is final (no "Mark as active"). */
+  reviewed: boolean;
 };
 
 export async function getMyListings(userId: string, status: ListingStatus, now: Date): Promise<MyListingRow[]> {
@@ -47,6 +49,7 @@ export async function getMyListings(userId: string, status: ListingStatus, now: 
       district: true,
       createdAt: true,
       photos: { where: { position: 0 }, take: 1, select: { key: true } },
+      _count: { select: { reviews: true } },
     },
   });
   return rows.map((r) => ({
@@ -56,5 +59,6 @@ export async function getMyListings(userId: string, status: ListingStatus, now: 
     status: r.status,
     meta: `${shortAreaLabel(r.city, r.district)} · ${formatTimeAgo(r.createdAt, now)}`,
     thumbUrl: r.photos[0] ? publicUrl(thumbKeyFor(r.photos[0].key)) : null,
+    reviewed: r._count.reviews > 0,
   }));
 }

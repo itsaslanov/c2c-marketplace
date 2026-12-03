@@ -2,40 +2,47 @@
 
 import { refresh } from "next/cache";
 import { ADMIN_COPY, MODERATION } from "@/constants/admin";
+import { isModerationReason } from "@/constants/moderation";
 import type { AdminActionType, Prisma } from "@/generated/prisma/client";
 import { notifyWarning } from "@/lib/notifications/notify";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { isAdminVerified } from "./step-up";
 
 // Admin writes (A2 / A5 / A3). Every action: admin check → change + AdminAction log in ONE transaction
 // (CLAUDE.md: every admin action is written to the audit table).
 const E = ADMIN_COPY.errors;
 type Result = { ok: true } | { ok: false; error: string };
 
+/** The acting admin: role admin AND a fresh step-up code on this session (same rule as requireAdmin). */
 async function adminId(): Promise<string | null> {
   const session = await getSession();
-  return session?.user.role === "admin" ? session.user.id : null;
+  if (session?.user.role !== "admin") return null;
+  return (await isAdminVerified(session.session.id)) ? session.user.id : null;
 }
 
 const cleanNote = (note: unknown) => (typeof note === "string" ? note.trim().slice(0, 500) : "");
+/** Only a known reason slug is kept; anything else = none (the user then sees the general banner text). */
+const cleanReason = (reason: unknown) => (isModerationReason(reason) ? reason : null);
 
-function log(admin: string, action: AdminActionType, targetType: "listing" | "user" | "review", targetId: string, targetLabel: string, note: string) {
-  return prisma.adminAction.create({ data: { adminId: admin, action, targetType, targetId, targetLabel, note } });
+function log(admin: string, action: AdminActionType, targetType: "listing" | "user" | "review", targetId: string, targetLabel: string, note: string, reason: string | null = null) {
+  return prisma.adminAction.create({ data: { adminId: admin, action, targetType, targetId, targetLabel, note, reason } });
 }
 
 type UserMove = "warn" | "suspend" | "ban" | "lift";
 
-function userChange(move: UserMove) {
-  if (move === "warn") return { status: "warned" as const, suspendedUntil: null };
-  if (move === "suspend") return { status: "suspended" as const, suspendedUntil: new Date(Date.now() + MODERATION.suspendDays * 86_400_000) };
-  if (move === "ban") return { status: "suspended" as const, suspendedUntil: null };
-  return { status: "active" as const, suspendedUntil: null };
+/** The user's new status. The reason (shown in their banner) is replaced with each action; lifting clears it. */
+function userChange(move: UserMove, reason: string | null) {
+  if (move === "warn") return { status: "warned" as const, suspendedUntil: null, moderationReason: reason };
+  if (move === "suspend") return { status: "suspended" as const, suspendedUntil: new Date(Date.now() + MODERATION.suspendDays * 86_400_000), moderationReason: reason };
+  if (move === "ban") return { status: "suspended" as const, suspendedUntil: null, moderationReason: reason };
+  return { status: "active" as const, suspendedUntil: null, moderationReason: null };
 }
 
 const USER_ACTION: Record<UserMove, AdminActionType> = { warn: "warn_user", suspend: "suspend_user", ban: "ban_user", lift: "lift_suspension" };
 
 /** A5 buttons: Warn user · Suspend 7 days · Ban user · Lift suspension. */
-export async function moderateUser(userId: string, move: UserMove, note: string): Promise<Result> {
+export async function moderateUser(userId: string, move: UserMove, note: string, reasonInput: string | null = null): Promise<Result> {
   if (!(move in USER_ACTION) || typeof userId !== "string") return { ok: false, error: E.generic };
   const admin = await adminId();
   if (!admin) return { ok: false, error: E.notAdmin };
@@ -44,10 +51,11 @@ export async function moderateUser(userId: string, move: UserMove, note: string)
   if (!user || user.deletedAt) return { ok: false, error: E.notFound };
   // "Lift" on a warned user clears the warning; log it as that.
   const action = move === "lift" && user.status === "warned" ? "clear_warning" : USER_ACTION[move];
+  const reason = move === "lift" ? null : cleanReason(reasonInput);
 
   await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: userChange(move) }),
-    log(admin, action, "user", userId, user.name, cleanNote(note)),
+    prisma.user.update({ where: { id: userId }, data: userChange(move, reason) }),
+    log(admin, action, "user", userId, user.name, cleanNote(note), reason),
   ]);
   if (move === "warn") await notifyWarning(userId); // "You received a warning" (M33)
   refresh();
@@ -75,7 +83,7 @@ export async function setListingHidden(listingId: string, hidden: boolean, note:
  * dismiss (reports not valid; an auto-hidden listing comes back) · warn / suspend / ban the person · hide the listing.
  * All its open reports are closed (dismissed or resolved) together with the action.
  */
-export async function decideReports(input: { type: "listing" | "user"; targetId: string; decision: "dismiss" | "warn" | "suspend" | "ban" | "hide"; note: string }): Promise<Result> {
+export async function decideReports(input: { type: "listing" | "user"; targetId: string; decision: "dismiss" | "warn" | "suspend" | "ban" | "hide"; note: string; reason?: string | null }): Promise<Result> {
   const { type, targetId, decision } = input;
   if ((type !== "listing" && type !== "user") || typeof targetId !== "string" || !["dismiss", "warn", "suspend", "ban", "hide"].includes(decision)) return { ok: false, error: E.generic };
   if (type === "user" && decision === "hide") return { ok: false, error: E.generic };
@@ -109,8 +117,9 @@ export async function decideReports(input: { type: "listing" | "user"; targetId:
     ops.push(log(admin, "hide_listing", "listing", listing.id, listing.title, note));
   } else {
     const move: UserMove = decision;
-    ops.push(prisma.user.update({ where: { id: user.id }, data: userChange(move) }));
-    ops.push(log(admin, USER_ACTION[move], "user", user.id, user.name, note));
+    const reason = cleanReason(input.reason);
+    ops.push(prisma.user.update({ where: { id: user.id }, data: userChange(move, reason) }));
+    ops.push(log(admin, USER_ACTION[move], "user", user.id, user.name, note, reason));
   }
 
   await prisma.$transaction(ops);

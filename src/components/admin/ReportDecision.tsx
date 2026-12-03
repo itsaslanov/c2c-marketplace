@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ADMIN_COPY as T } from "@/constants/admin";
 import { decideReports } from "@/lib/admin/actions";
+import type { ModerationReason } from "@/constants/moderation";
+import { ReasonPicker } from "./ReasonPicker";
 
 type Decision = "dismiss" | "warn" | "suspend" | "ban" | "hide";
 
@@ -13,6 +15,7 @@ type Decision = "dismiss" | "warn" | "suspend" | "ban" | "hide";
 export function ReportDecision({ type, targetId, hidden, isSelf, backHref }: { type: "listing" | "user"; targetId: string; hidden: boolean; isSelf: boolean; backHref: string }) {
   const router = useRouter();
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState<ModerationReason | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -20,7 +23,7 @@ export function ReportDecision({ type, targetId, hidden, isSelf, backHref }: { t
     if (decision === "ban" && !window.confirm(T.confirmBan)) return;
     setError("");
     start(async () => {
-      const res = await decideReports({ type, targetId, decision, note });
+      const res = await decideReports({ type, targetId, decision, note, reason });
       if (!res.ok) return setError(res.error);
       router.replace(backHref);
     });
@@ -28,6 +31,7 @@ export function ReportDecision({ type, targetId, hidden, isSelf, backHref }: { t
 
   return (
     <>
+      {!isSelf && <ReasonPicker value={reason} onChange={setReason} disabled={pending} />}
       <div className="flex flex-col gap-2">
         <label htmlFor="admin-note" className="type-label-s text-ink-strong">
           {T.internalNote}

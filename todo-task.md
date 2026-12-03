@@ -60,17 +60,26 @@ To build, in this order:
    Plus `robots: { index: false }` in the admin layout metadata.
 3. ✅ 🔎 **SEO per listing** (done; streamed 404s stay HTTP 200 + noindex, a Next streaming limit): `generateMetadata` on `/listings/[id]` (title, description, `og:image` = first photo, none
    for hidden listings) and `/users/[id]`. Audit: 13 `alt=""` (fine only for decorative images), exactly one `<h1>` per page.
-4. 🤝 **Reviews after an "undo"**: setting a sold listing back to active / reserved clears `buyerId`, but existing
+4. ✅ 🤝 **Reviews after an "undo"** (built): setting a sold listing back to active / reserved clears `buyerId`, but existing
    reviews stay. Decided: block un-selling once a review exists (server check + disabled menu item with a reason).
-5. 📍 **Meet-up spot → area**: when a place is picked from search, set city + district from its coordinates
+5. ✅ 📍 **Meet-up spot → area** (built): when a place is picked from search, set city + district from its coordinates
    (`locateArea`, server side). Decided: overwrite the chosen area and tell the seller ("Area set to … from the meet-up place").
-6. 📝 **Warning reason templates** for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
+6. ✅ 📝 **Warning reason templates** (built) for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
    in warn / suspend / ban dialogs.
-7. 🔐 **Admin step-up**: admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
+7. ✅ 🔐 **Admin step-up** (built): admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
    `/admin`, valid 12 h (stored on the session, checked in `requireAdmin()` and every admin action).
 8. 🟡 **Listings from users without Kakao**: posted before the Kakao rule. Check how many exist, then hide them
    (`hiddenReason` "no Kakao link", one audit row) and show the seller a "Link Kakao to show your listings" note;
-   linking unhides them.
+   linking unhides them. Checked 2026-12-03: 9 live listings, most from the demo seller (gone after task 9).
+9. 🧹 **Launch cleanup (production DB)**: right before launch, as a one-off script with a dry run first
+   (prints what it would delete, needs `--confirm`), after a `pg_dump` backup:
+   - Demo seller `demo-seller@example.com` + its seed listings (photos, saves, chats, notifications on them).
+   - My test listings, chats, offers and reviews (incl. the 4 reviews on the 2 un-sold listings found on 2026-12-03:
+     `cmx4sj6nn0000j8vjghdb4hug`, `cmx5vzf94000007jsym80j532`), their storage photos, related reports / notifications.
+     Decide then: keep my own user accounts (admin) or recreate them.
+   - Exception to "never hard delete": this is test data, not user data.
+   - Seed stays for local development only: `prisma/seed.ts` refuses to run unless the database is local or
+     `ALLOW_SEED=1` is set, so `npx prisma db seed` can't refill production.
 
 ### 🧑‍💼 Admin improvements (after the fixes)
 - 🔍 Listings A3: title search + cursor pagination (now a fixed `take: 100`).
@@ -91,7 +100,7 @@ To build, in this order:
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
   Communications Secrets Protection Act applies. Location Information Act (위치정보법): "Use my current location"
   sends device position once (not stored); check whether a location-based service report (위치기반서비스사업 신고)
-  is needed, or remove the button. Get a real lawyer's review before monetizing.
+  is needed, or remove the button. The button is on (decided 2026-12-03); `NEXT_PUBLIC_ENABLE_GEOLOCATION="false"` + redeploy switches it off. Get a real lawyer's review before monetizing.
 
 ## 🧭 Daily routine
 

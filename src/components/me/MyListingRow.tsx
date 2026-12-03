@@ -17,7 +17,7 @@ import { WhoBoughtItSheet } from "@/components/listing/WhoBoughtItSheet";
 // Thumbnail 64 (mobile) / 72 (desktop), radius 10 · title Label/M · price Price/M · meta.
 // Mobile: "more" icon → bottom sheet (M25): item header + actions list (rows 14/0, gap 14, Body/L).
 // Desktop: "Edit" + status button (Secondary M) + more (40, border, radius 12) → modal with the same list.
-export type MyListingRowData = { id: string; title: string; price: number; status: ListingStatus; meta: string; thumbUrl: string | null };
+export type MyListingRowData = { id: string; title: string; price: number; status: ListingStatus; meta: string; thumbUrl: string | null; reviewed: boolean };
 
 type Action = { key: string; label: string; icon: IconName; danger?: boolean; run: () => void };
 
@@ -60,9 +60,12 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
   }
 
   // Status-dependent actions (M25 sheet order: Edit · Reserved · Sold · Share · Delete).
+  // A reviewed sale is final (the server refuses it too), so it gets no status actions, only a note.
   const editHref = `/listings/${listing.id}/edit`;
-  const statusActions: Action[] =
-    listing.status === "active"
+  const locked = listing.status === "sold" && listing.reviewed;
+  const statusActions: Action[] = locked
+    ? []
+    : listing.status === "active"
       ? [
           { key: "reserve", label: T.markReserved, icon: "clock", run: () => setStatus("reserved") },
           { key: "sold", label: T.markSold, icon: "check", run: openWhoBought },
@@ -105,6 +108,12 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
           <span className="type-body-s text-muted">{formatListingPrice(listing.price)}</span>
         </div>
       </div>
+      {locked && (
+        <p className="type-body-s flex items-center gap-2 text-muted">
+          <Icon name="star" size={16} />
+          {T.reviewedLocked}
+        </p>
+      )}
       <ul className="flex flex-col">
         {listing.status !== "sold" && (
           <li className="border-b border-line">
@@ -157,6 +166,7 @@ export function MyListingRow({ listing }: { listing: MyListingRowData }) {
             {T.edit}
           </Link>
         )}
+        {locked && <span className="type-body-s text-muted">{T.reviewedNote}</span>}
         {primaryStatus && (
           <Button variant="secondary" size="m" onClick={primaryStatus.run} disabled={pending}>
             {primaryStatus.label}

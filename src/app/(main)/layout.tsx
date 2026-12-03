@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { TabBar, TabBarView } from "@/components/layout/TabBar";
+import { TestModeBanner } from "@/components/layout/TestModeBanner";
 import { TopNav } from "@/components/layout/TopNav";
 
 // Main app shell. Desktop (lg+): TopNav + footer. Mobile: fixed bottom TabBar
@@ -8,6 +9,7 @@ import { TopNav } from "@/components/layout/TopNav";
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <TestModeBanner />
       <TopNav />
       <main className="flex-1 pb-[104px] lg:pb-0">{children}</main>
       <SiteFooter />

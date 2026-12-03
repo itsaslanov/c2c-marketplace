@@ -195,7 +195,7 @@ export async function getUserDetail(userId: string) {
       take: 50,
       select: { id: true, title: true, price: true, status: true, hiddenAt: true, createdAt: true },
     }),
-    prisma.adminAction.findMany({ where: { targetType: "user", targetId: userId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, action: true, note: true, createdAt: true, admin: { select: { name: true } } } }),
+    prisma.adminAction.findMany({ where: { targetType: "user", targetId: userId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, action: true, note: true, reason: true, createdAt: true, admin: { select: { name: true } } } }),
     getRatingSummary(userId),
   ]);
   const count = (s: string) => listingGroups.find((g) => g.status === s)?._count._all ?? 0;
@@ -214,7 +214,7 @@ export async function getAuditLog(take = 200) {
   return prisma.adminAction.findMany({
     orderBy: { createdAt: "desc" },
     take,
-    select: { id: true, action: true, targetType: true, targetId: true, targetLabel: true, note: true, createdAt: true, admin: { select: { name: true } } },
+    select: { id: true, action: true, targetType: true, targetId: true, targetLabel: true, note: true, reason: true, createdAt: true, admin: { select: { name: true } } },
   });
 }
 

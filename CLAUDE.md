@@ -98,6 +98,7 @@ npx prisma generate    # regenerate the client: ALWAYS run after migrate dev (Pr
                        # src/lib/prisma.ts swaps in a fresh client on the next request; restart dev only if it still complains.
 npx prisma studio      # browse the database
 npx prisma db seed     # demo seller + 8 sample listings (re-run safe; replaces only the demo seller's listings)
+                       # local DB only: refuses a remote DATABASE_URL unless ALLOW_SEED=1 (never on production)
 npm run purge:deleted  # wipe accounts whose 30-day deletion grace period ended (same code as the cron route)
 npm run make-admin -- you@example.com            # give the admin role (log in once first); add --remove to take it away
 ```
@@ -147,6 +148,14 @@ existing file) → stale Turbopack dev cache: stop dev, delete `.next/dev`, star
 - `DATABASE_URL` = Supabase transaction pooler, port 6543, `?pgbouncer=true` (used by the app via PrismaPg).
 - `DIRECT_URL` = Supabase session pooler, port 5432 (used in `prisma.config.ts` for migrations).
 
+### Migrations on the one shared database (decided)
+There is ONE database: local dev, Vercel previews and production all use it. A migration applied from a branch
+changes production immediately, while production still runs the code from `main`.
+- **Only additive migrations for now**: new tables, new nullable columns (or with a default), new indexes,
+  new enum values. These may be applied from a feature branch: the code on `main` ignores them.
+- **No renames, drops or data deletes** (tables, columns, enum values), no column type changes, no NOT NULL on an
+  existing column. If one is ever needed: stop and ask first, don't create or apply it.
+
 ## Environment variables
 All listed in `.env.example` with empty values. Real values only in `.env` (never committed).
 ```
@@ -162,6 +171,7 @@ DEV_LOGIN_CODES="console"   # local only: login codes print in the dev terminal 
 KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   # optional: each provider is on when both are set
 NEXT_PUBLIC_NAVER_MAP_CLIENT_ID, NAVER_MAP_CLIENT_SECRET          # optional: map + current location
 NAVER_SEARCH_CLIENT_ID, NAVER_SEARCH_CLIENT_SECRET                # optional: meet-up place search (NAVER API HUB)
+NEXT_PUBLIC_ENABLE_GEOLOCATION="false"                           # optional: hides "Use my current location" (on by default)
 ```
 Only `NEXT_PUBLIC_*` values may reach the browser.
 
@@ -248,7 +258,8 @@ src/
 - `AdminAction`: audit log of every admin action (admin, action enum, targetType + targetId + targetLabel, note, time),
   written in the same transaction as the change (`src/lib/admin/actions.ts`).
 - Moderation fields: `User.suspendedUntil` (suspended + date = timed suspension, lifted automatically in `getSession`;
-  suspended + null = ban), `Listing.hiddenAt` / `hiddenReason` ("auto" after 3 distinct reporters, else the admin note).
+  suspended + null = ban), `User.moderationReason` + `AdminAction.reason` (slug from `MODERATION_REASONS` in
+  `src/constants/moderation.ts`: label + standard explanation shown in the user's banner; the admin note stays admin-only), `Listing.hiddenAt` / `hiddenReason` ("auto" after 3 distinct reporters, else the admin note).
   Hidden listings are left out of feed/search/saved/more-from/chat; the page 404s for everyone but the seller and admins.
 
 ## Product rules
@@ -273,6 +284,8 @@ src/
   + `mode: "insensitive"` → ILIKE '%word%', `%`/`_` escaped), max 5 words, served by pg_trgm GIN indexes.
   pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).
 - Users have `role` (user/admin) and `status` (active/warned/suspended). Admin pages: `requireAdmin()` (404 for others).
+  Admin step-up (decided): a fresh email code per session before `/admin` (`/admin-verify`, valid 12 h, `Session.adminVerifiedAt`,
+  code hashed in `Verification`), checked in `requireAdmin()` and `adminId()` for every admin action (`src/lib/admin/step-up.ts`).
   Warned/suspended users see a status banner; suspended users can't chat or post.
 - Selling requires a linked Kakao account (decided: selling only; browsing, saving, chatting and offers don't).
   Enforced only when the Kakao keys are set (otherwise nobody could sell). Linking may use a different email.

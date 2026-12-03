@@ -59,6 +59,8 @@ export const ADMIN_COPY = {
   messageEditedTo: (text: string) => `Edited to: “${text}”`,
   internalNote: "Internal note",
   internalHint: "Only admins can see this. Why are you taking this action?",
+  reasonPick: "Reason (shown to the user)",
+  reasonNone: "No reason picked: the user sees the general text.",
   dismiss: "Dismiss",
   warn: "Warn user",
   warnSeller: "Warn seller",
@@ -145,7 +147,7 @@ export const ADMIN_COPY = {
   allClear: "Nothing needs you right now.",
   recentTitle: "Recent admin actions",
   errors: {
-    notAdmin: "Admins only.",
+    notAdmin: "Admins only. If you are one, reload the page and confirm it's you with a new code.",
     notFound: "This no longer exists.",
     self: "You can't take this action on your own account.",
     generic: "Something went wrong. Try again.",
