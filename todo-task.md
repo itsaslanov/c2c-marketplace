@@ -100,7 +100,7 @@ To build, in this order:
   retention period for reports / moderation records (now kept indefinitely), 3-month access logs if the
   Communications Secrets Protection Act applies. Location Information Act (위치정보법): "Use my current location"
   sends device position once (not stored); check whether a location-based service report (위치기반서비스사업 신고)
-  is needed, or remove the button. The button is now behind `NEXT_PUBLIC_ENABLE_GEOLOCATION` (off by default). Get a real lawyer's review before monetizing.
+  is needed, or remove the button. The button is on (decided 2026-12-03); `NEXT_PUBLIC_ENABLE_GEOLOCATION="false"` + redeploy switches it off. Get a real lawyer's review before monetizing.
 
 ## 🧭 Daily routine
 

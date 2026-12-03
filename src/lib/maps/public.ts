@@ -4,11 +4,12 @@
 export const NAVER_MAP_KEY_ID = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID ?? "";
 
 /**
- * "Use my current location" (sell form + area picker). Off by default until the Location Information Act
- * (위치정보법) question is settled; set NEXT_PUBLIC_ENABLE_GEOLOCATION="true" to turn it on (build-time value).
+ * "Use my current location" (sell form + area picker). On by default (decided 2026-12-03); set
+ * NEXT_PUBLIC_ENABLE_GEOLOCATION="false" to switch it off (build-time value, needs a redeploy).
+ * The Location Information Act (위치정보법) check is still open (todo-task.md, legal follow-ups).
  * Also read by locateArea on the server and by the Permissions-Policy header in next.config.ts.
  */
-export const GEOLOCATION_ENABLED = process.env.NEXT_PUBLIC_ENABLE_GEOLOCATION === "true";
+export const GEOLOCATION_ENABLED = process.env.NEXT_PUBLIC_ENABLE_GEOLOCATION !== "false";
 
 type StaticMapOptions = { lat: number; lng: number; width: number; height: number; level?: number };
 
