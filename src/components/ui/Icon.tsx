@@ -36,6 +36,8 @@ import {
   Truck,
   User,
   X,
+  ZoomIn,
+  ZoomOut,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -83,6 +85,9 @@ const icons = {
   phone: Smartphone,
   // Not in Figma: cookie notice.
   cookie: Cookie,
+  // Not in Figma: full-screen photo viewer.
+  "zoom-in": ZoomIn,
+  "zoom-out": ZoomOut,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;
