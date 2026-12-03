@@ -8,7 +8,7 @@ import { MAP_CONFIG, MAP_COPY } from "@/constants/maps";
 import { cn } from "@/lib/cn";
 import { locateArea, searchMeetPlaces } from "@/lib/maps/actions";
 import type { Place } from "@/lib/maps/naver";
-import { getBrowserPosition } from "@/lib/maps/public";
+import { GEOLOCATION_ENABLED, getBrowserPosition } from "@/lib/maps/public";
 
 // Figma M4 / D4 "meet spot": search field (52 / 48, icon search, "Search a station or neighborhood") · map (168 / 240,
 // radius 12, pin + place label pill) · "Use my current location" (pin + Label/S brand) · privacy note (in the form).
@@ -163,7 +163,7 @@ export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, on
         </div>
       )}
 
-      {mapOn && (
+      {mapOn && GEOLOCATION_ENABLED && (
         <button type="button" disabled={locating} onClick={useLocation} className="type-label-s flex h-11 items-center gap-1.5 self-start text-brand hover:underline disabled:opacity-60">
           <Icon name="pin" size={16} />
           {locating ? MAP_COPY.locating : MAP_COPY.useLocation}
