@@ -50,6 +50,7 @@ async function Settings() {
       image: true,
       city: true,
       district: true,
+      moderationReason: true,
       accounts: { where: { providerId: "kakao" }, select: { id: true } },
     },
   });
@@ -87,6 +88,7 @@ async function Settings() {
           <AccountStatusBanner
             status={user.status}
             suspendedUntil={user.suspendedUntil ? new Date(user.suspendedUntil) : null}
+            reason={profile.moderationReason}
             now={now}
             className="mb-7"
           />

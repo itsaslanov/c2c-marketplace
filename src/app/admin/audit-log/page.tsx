@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { moderationReason } from "@/constants/moderation";
 import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -51,7 +52,10 @@ async function AuditLog() {
               ) : (
                 <span className="type-body-s truncate text-ink-strong">{r.targetLabel}</span>
               )}
-              <span className="type-body-s text-ink">{r.note || "—"}</span>
+              <span className="type-body-s text-ink">
+                {r.reason && <span className="type-label-s text-ink-strong">{moderationReason(r.reason)?.label ?? r.reason}. </span>}
+                {r.note || (r.reason ? "" : "—")}
+              </span>
             </div>
           );
         })}

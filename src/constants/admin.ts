@@ -37,21 +37,6 @@ export const ACTION_LABELS = {
   unhide_review: { label: "Unhid review", tone: "success", verb: "unhid the review" },
 } as const;
 
-// Reason templates for the internal note (A2 report decision, A5 user actions). Clicking one fills the note, which the
-// admin can still edit. Based on the Community rules (/rules) and the report reasons (src/constants/reports.ts).
-// Internal only, like the note itself: users see the general texts in MODERATION_COPY.
-export const ADMIN_NOTE_TEMPLATES = [
-  { key: "scam", label: "Scam / pay outside app", text: "Scam: asked for payment outside the app or posted a fake item." },
-  { key: "harassment", label: "Harassment", text: "Rude, hateful or harassing messages to other users." },
-  { key: "no_show", label: "No-show", text: "Didn't show up to agreed meet-ups (more than once)." },
-  { key: "prohibited", label: "Prohibited item", text: "Listed an item the Community rules prohibit." },
-  { key: "misleading", label: "Misleading listing", text: "Misleading photos, category or description." },
-  { key: "business", label: "Business seller", text: "Selling as a business or posting ads, not personal sales." },
-  { key: "spam", label: "Spam", text: "Spam: repeated duplicate listings or messages." },
-  { key: "reviews", label: "Review abuse", text: "Fake or traded reviews (review swap)." },
-  { key: "repeat", label: "Repeat after warning", text: "Broke the rules again after an earlier warning." },
-] as const;
-
 export const ADMIN_COPY = {
   admin: "Admin",
   roleAdmin: "Admin",
@@ -74,7 +59,8 @@ export const ADMIN_COPY = {
   messageEditedTo: (text: string) => `Edited to: “${text}”`,
   internalNote: "Internal note",
   internalHint: "Only admins can see this. Why are you taking this action?",
-  noteTemplates: "Common reasons",
+  reasonPick: "Reason (shown to the user)",
+  reasonNone: "No reason picked: the user sees the general text.",
   dismiss: "Dismiss",
   warn: "Warn user",
   warnSeller: "Warn seller",
@@ -161,7 +147,7 @@ export const ADMIN_COPY = {
   allClear: "Nothing needs you right now.",
   recentTitle: "Recent admin actions",
   errors: {
-    notAdmin: "Admins only.",
+    notAdmin: "Admins only. If you are one, reload the page and confirm it's you with a new code.",
     notFound: "This no longer exists.",
     self: "You can't take this action on your own account.",
     generic: "Something went wrong. Try again.",

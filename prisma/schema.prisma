@@ -33,6 +33,9 @@ model User {
   status              UserStatus @default(active)
   /// "Suspend 7 days": when it ends. null + status suspended = banned (no end).
   suspendedUntil      DateTime?
+  /// Reason slug picked by the admin for the current warning / suspension / ban (src/constants/moderation.ts),
+  /// shown to the user in their status banner. null = none picked, or active again.
+  moderationReason    String?
   /// Home area (Figma M16 "Your area"): city slug + district from src/constants/areas.ts.
   city                String?
   district            String?
@@ -166,6 +169,8 @@ model Session {
   expiresAt DateTime
   ipAddress String?
   userAgent String?
+  /// Admin step-up: when this session last entered a fresh email code for /admin (valid ADMIN_VERIFY.validHours).
+  adminVerifiedAt DateTime?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
@@ -415,6 +420,8 @@ model AdminAction {
   /// Name / title at the time of the action (the target may change or be deleted later).
   targetLabel String
   note        String          @default("")
+  /// User-facing reason slug for warn / suspend / ban (src/constants/moderation.ts); the note stays admin-only.
+  reason      String?
   createdAt   DateTime        @default(now())
 
   @@index([createdAt(sort: Desc)])

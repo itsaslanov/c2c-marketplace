@@ -250,7 +250,8 @@ src/
 - `AdminAction`: audit log of every admin action (admin, action enum, targetType + targetId + targetLabel, note, time),
   written in the same transaction as the change (`src/lib/admin/actions.ts`).
 - Moderation fields: `User.suspendedUntil` (suspended + date = timed suspension, lifted automatically in `getSession`;
-  suspended + null = ban), `Listing.hiddenAt` / `hiddenReason` ("auto" after 3 distinct reporters, else the admin note).
+  suspended + null = ban), `User.moderationReason` + `AdminAction.reason` (slug from `MODERATION_REASONS` in
+  `src/constants/moderation.ts`: label + standard explanation shown in the user's banner; the admin note stays admin-only), `Listing.hiddenAt` / `hiddenReason` ("auto" after 3 distinct reporters, else the admin note).
   Hidden listings are left out of feed/search/saved/more-from/chat; the page 404s for everyone but the seller and admins.
 
 ## Product rules
@@ -275,6 +276,8 @@ src/
   + `mode: "insensitive"` → ILIKE '%word%', `%`/`_` escaped), max 5 words, served by pg_trgm GIN indexes.
   pg_trgm is enabled in the `search_trgm` migration (Prisma doesn't track extensions: Supabase pre-installs some).
 - Users have `role` (user/admin) and `status` (active/warned/suspended). Admin pages: `requireAdmin()` (404 for others).
+  Admin step-up (decided): a fresh email code per session before `/admin` (`/admin-verify`, valid 12 h, `Session.adminVerifiedAt`,
+  code hashed in `Verification`), checked in `requireAdmin()` and `adminId()` for every admin action (`src/lib/admin/step-up.ts`).
   Warned/suspended users see a status banner; suspended users can't chat or post.
 - Selling requires a linked Kakao account (decided: selling only; browsing, saving, chatting and offers don't).
   Enforced only when the Kakao keys are set (otherwise nobody could sell). Linking may use a different email.

@@ -66,7 +66,7 @@ To build, in this order:
    (`locateArea`, server side). Decided: overwrite the chosen area and tell the seller ("Area set to … from the meet-up place").
 6. ✅ 📝 **Warning reason templates** (built) for admins (constants in `src/constants/moderation.ts`, pick one or write your own)
    in warn / suspend / ban dialogs.
-7. 🔐 **Admin step-up**: admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
+7. ✅ 🔐 **Admin step-up** (built): admins who log in with Kakao/Google skip the email code. Decided: a fresh email code before
    `/admin`, valid 12 h (stored on the session, checked in `requireAdmin()` and every admin action).
 8. 🟡 **Listings from users without Kakao**: posted before the Kakao rule. Check how many exist, then hide them
    (`hiddenReason` "no Kakao link", one audit row) and show the seller a "Link Kakao to show your listings" note;

@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ADMIN_COPY as T } from "@/constants/admin";
 import { moderateUser } from "@/lib/admin/actions";
-import { NoteTemplates } from "./NoteTemplates";
+import type { ModerationReason } from "@/constants/moderation";
+import { ReasonPicker } from "./ReasonPicker";
 
 type Move = "warn" | "suspend" | "ban" | "lift";
 
@@ -12,6 +13,7 @@ type Move = "warn" | "suspend" | "ban" | "lift";
 // active → Warn · Suspend 7 days · Ban   warned → Suspend · Ban · Lift   suspended / banned → Lift · Warn (· Ban if timed).
 export function UserModeration({ userId, status, banned }: { userId: string; status: "active" | "warned" | "suspended"; banned: boolean }) {
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState<ModerationReason | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
@@ -21,9 +23,10 @@ export function UserModeration({ userId, status, banned }: { userId: string; sta
     setError("");
     setDone(false);
     start(async () => {
-      const res = await moderateUser(userId, move, note);
+      const res = await moderateUser(userId, move, note, reason);
       if (!res.ok) return setError(res.error);
       setNote("");
+      setReason(null);
       setDone(true);
     });
   };
@@ -34,7 +37,7 @@ export function UserModeration({ userId, status, banned }: { userId: string; sta
 
   return (
     <div className="flex flex-col gap-2">
-      <NoteTemplates note={note} onChange={setNote} disabled={pending} />
+      {moves.some((m) => m !== "lift") && <ReasonPicker value={reason} onChange={setReason} disabled={pending} />}
       <textarea
         value={note}
         maxLength={500}
