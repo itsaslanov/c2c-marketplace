@@ -43,11 +43,11 @@ async function LeaveReview({ searchParams }: { searchParams: Promise<Record<stri
         <Link href="/chat" className="flex size-11 items-center justify-center text-ink">
           <Icon name="x" label="Close" />
         </Link>
-        <h1 className="type-h3 text-ink-strong">{T.title}</h1>
+        <p className="type-h3 text-ink-strong" aria-hidden="true">{T.title}</p>
       </header>
 
       <div className="mx-auto w-full max-w-[560px] px-4 pt-2 pb-8 lg:pt-12 lg:pb-24">
-        <h1 className="type-h1 mb-8 hidden text-ink-strong lg:block">{T.title}</h1>
+        <h1 className="type-h1 mb-8 text-ink-strong max-lg:sr-only">{T.title}</h1>
         {!deal ? (
           done(T.notAllowed)
         ) : deal.alreadyReviewed ? (

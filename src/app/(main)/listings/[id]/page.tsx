@@ -1,6 +1,8 @@
 import { MeetMapPreview } from "@/components/listing/MeetMapPreview";
 import { mapsEnabled } from "@/lib/maps/naver";
 import { isKakaoVerified } from "@/lib/account/kakao";
+import type { Metadata } from "next";
+import { siteConfig } from "@/config/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -32,6 +34,29 @@ import { MakeOfferButton } from "@/components/chat/MakeOfferButton";
 import { startChat } from "@/lib/chat/actions";
 import { SuspendedChatButton } from "@/components/safety/SuspendedChatButton";
 import { formatAdminDay } from "@/lib/admin/format";
+
+// Title, description and preview image for search results and shared links (KakaoTalk, WhatsApp…).
+// Missing, hidden or blocked listings get a neutral title + noindex, so nothing leaks into the 404's <head>.
+export async function generateMetadata({ params }: PageProps<"/listings/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const [listing, session] = await Promise.all([getListing(id), getSession()]);
+  const viewerId = session?.user.id;
+  const blocked = !!listing && !!viewerId && viewerId !== listing.sellerId && (await isBlockedBetween(viewerId, listing.sellerId));
+  if (!listing || listing.hiddenAt || blocked) return { title: T.notFoundTitle, robots: { index: false, follow: false } };
+
+  const price = formatListingPrice(listing.price);
+  const description = T.metaDescription(price, CONDITIONS[listing.condition].label, areaLabel(listing.city, listing.district), listing.description);
+  const cover = listing.photos[0];
+  const url = `/listings/${listing.id}`;
+  return {
+    title: listing.title,
+    description,
+    alternates: { canonical: url },
+    // openGraph replaces the root layout's (no deep merge), so siteName is repeated here.
+    openGraph: { siteName: siteConfig.name, title: listing.title, description, url, images: cover ? [{ url: publicUrl(cover.key), alt: listing.title }] : undefined },
+    twitter: { card: cover ? "summary_large_image" : "summary", title: listing.title, description },
+  };
+}
 
 // Listing detail: Figma M2 (mobile) + D2 (desktop).
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {

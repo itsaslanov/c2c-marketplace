@@ -60,16 +60,16 @@ async function SearchView({ searchParams }: { searchParams: Promise<Record<strin
         <Link href="/" className="-ml-2 flex size-11 items-center justify-center text-ink">
           <Icon name="chevron-left" label={AREA_COPY.back} />
         </Link>
-        <h1 className="type-h3 text-ink-strong">{T.title}</h1>
+        <p className="type-h3 text-ink-strong" aria-hidden="true">{T.title}</p>
       </header>
 
-      {/* D26 page head: padding 48/120/40/120, gap 12 */}
-      <div className="page-container hidden flex-col gap-3 pt-12 pb-10 lg:flex">
-        <p className="type-meta text-muted">{HOME_COPY.eyebrow}</p>
-        <h1 className="type-display-l text-ink-strong">
+      {/* D26 page head: padding 48/120/40/120, gap 12. Its headline is the only <h1> (screen-reader-only on mobile). */}
+      <div className="page-container flex flex-col gap-3 lg:pt-12 lg:pb-10">
+        <p className="type-meta hidden text-muted lg:block">{HOME_COPY.eyebrow}</p>
+        <h1 className="type-display-l text-ink-strong max-lg:sr-only">
           {filters.q ? (items.length > 0 ? T.resultsFor(filters.q) : T.noResultsFor(filters.q)) : T.allListings}
         </h1>
-        <p className="type-body-l text-muted">{filterSummaryLine(filters)}</p>
+        <p className="type-body-l hidden text-muted lg:block">{filterSummaryLine(filters)}</p>
       </div>
 
       <div className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
