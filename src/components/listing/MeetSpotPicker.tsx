@@ -26,9 +26,11 @@ type Props = {
   error?: string;
   /** A picked place or the current location matched one of our areas: fill the city / district selects. */
   onArea: (city: string, district: string | null) => void;
+  /** The area of the picked place (it decides the listing's area on save), or null when no place is picked. */
+  onPlaceArea: (area: { city: string; district: string | null } | null) => void;
 };
 
-export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, onArea }: Props) {
+export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, onArea, onPlaceArea }: Props) {
   const [text, setText] = useState(initial.meetSpot);
   const [place, setPlace] = useState<{ lat: number; lng: number } | null>(initial.lat !== null && initial.lng !== null ? { lat: initial.lat, lng: initial.lng } : null);
   const [results, setResults] = useState<Place[] | null>(null);
@@ -43,6 +45,7 @@ export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, on
   function onType(value: string) {
     setText(value);
     setPlace(null);
+    onPlaceArea(null);
     setNote(undefined);
     clearTimeout(timer.current);
     const q = value.trim();
@@ -73,6 +76,7 @@ export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, on
     setResults(null);
     setNote(undefined);
     if (p.city) onArea(p.city, p.district);
+    onPlaceArea(p.city ? { city: p.city, district: p.district } : null);
   }
 
   async function useLocation() {
@@ -117,6 +121,7 @@ export function MeetSpotPicker({ initial, mapOn, searchOn, fieldClass, error, on
               onClick={() => {
                 setText("");
                 setPlace(null);
+                onPlaceArea(null);
               }}
               className="-mr-2 rounded-full p-1.5 text-muted hover:text-ink"
             >

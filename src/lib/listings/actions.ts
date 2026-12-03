@@ -9,7 +9,9 @@ import { notifyPriceDrop, notifyReviewRequests } from "@/lib/notifications/notif
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { deleteObjects, objectExists, thumbKeyFor } from "@/lib/storage";
-import { parseListingForm, type ListingFormState } from "./listing-input";
+import { isValidArea } from "@/constants/areas";
+import { reverseGeocode } from "@/lib/maps/naver";
+import { parseListingForm, type ListingFormState, type ListingInput } from "./listing-input";
 import { getBuyerCandidates, type BuyerCandidate } from "./deal";
 import { ownsPhotoKey } from "./photo-keys";
 
@@ -36,6 +38,18 @@ async function findOwnListing(userId: string, id: string) {
 class StaleEditError extends Error {}
 const STALE = "This listing was changed somewhere else (another tab or device). Reload the page and try again.";
 
+/**
+ * A meet-up place picked from search decides the listing's area (decided): its coordinates → city + district on the
+ * server, overwriting what the form sent (the form shows the seller this before saving). Without coordinates, or when
+ * Naver can't place them in one of our areas, the chosen area stays.
+ */
+async function withMeetSpotArea(input: ListingInput): Promise<ListingInput> {
+  if (input.meetLat === null || input.meetLng === null) return input;
+  const area = await reverseGeocode(input.meetLat, input.meetLng).catch(() => null);
+  if (!area || !isValidArea(area.city, area.district)) return input;
+  return { ...input, city: area.city, district: area.district };
+}
+
 /** Sell form (Figma M4 / D4). */
 export async function createListing(_prev: ListingFormState, data: FormData): Promise<ListingFormState> {
   const parsed = parseListingForm(data);
@@ -52,7 +66,7 @@ export async function createListing(_prev: ListingFormState, data: FormData): Pr
   if (!input.photoKeys.every((k) => ownsPhotoKey(userId, k)) || !(await photosUploaded(input.photoKeys))) {
     return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
   }
-  const { photoKeys, ...fields } = input;
+  const { photoKeys, ...fields } = await withMeetSpotArea(input);
   const listing = await prisma.listing.create({
     data: { ...fields, sellerId: userId, photos: { create: photoKeys.map((key, position) => ({ key, position })) } },
     select: { id: true },
@@ -86,7 +100,7 @@ export async function updateListing(listingId: string, _prev: ListingFormState, 
     return { errors: { photos: "A photo didn't finish uploading. Remove it and try again." }, values };
   }
 
-  const { photoKeys, ...fields } = input;
+  const { photoKeys, ...fields } = await withMeetSpotArea(input);
   try {
     await prisma.$transaction(async (tx) => {
       // Compare-and-set: only update if nobody saved since we read `listing` (updatedAt unchanged).
