@@ -78,6 +78,8 @@ export const PROFILE_COPY = {
 export const SELLER_PROFILE_COPY = {
   title: "Profile",
   back: "Back",
+  notFoundTitle: "Profile not found",
+  metaDescription: (name: string, site: string) => `${name}'s listings and reviews on ${site}.`,
   memberSince: (year: number) => `Member since ${year}`,
   verifiedMember: "Verified member",
   verifiedLabel: "Kakao verified",

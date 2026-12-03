@@ -16,9 +16,9 @@ export default function NewListingPage() {
     <>
       <ListingFormMobileHeader title={T.newTitle} />
       {/* D4 page head: padding 48/120/32/120, gap 8, H1 + Body/L muted */}
-      <div className="page-container hidden flex-col gap-2 pt-12 pb-8 lg:flex">
-        <h1 className="type-h1 text-ink-strong">{T.newTitle}</h1>
-        <p className="type-body-l text-muted">{T.newIntro}</p>
+      <div className="page-container flex flex-col gap-2 lg:pt-12 lg:pb-8">
+        <h1 className="type-h1 text-ink-strong max-lg:sr-only">{T.newTitle}</h1>
+        <p className="type-body-l hidden text-muted lg:block">{T.newIntro}</p>
       </div>
       <div className="lg:page-container lg:pb-24">
         <Suspense fallback={<ListingFormSkeleton />}>

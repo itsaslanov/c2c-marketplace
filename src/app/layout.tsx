@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import { siteConfig } from "@/config/site";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 // Funnel Sans: body + UI. Funnel Display: headings + prices. Both variable fonts.
@@ -14,9 +15,13 @@ const funnelDisplay = Funnel_Display({
   subsets: ["latin"],
 });
 
+// metadataBase turns relative URLs (canonical, og:url) into absolute ones. Pages extend openGraph with their own fields.
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: siteConfig.name, template: `%s · ${siteConfig.name}` },
   description: siteConfig.description,
+  openGraph: { siteName: siteConfig.name, type: "website", locale: "en_US" },
+  twitter: { card: "summary" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

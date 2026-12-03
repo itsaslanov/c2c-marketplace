@@ -59,7 +59,7 @@ export function ListingCard({
             // Storage photos are already small WebP thumbnails (compressed in the browser): serve as-is.
             unoptimized
             src={photoUrl}
-            alt=""
+            alt={title}
             fill
             sizes="(min-width: 1440px) 210px, 50vw"
             loading={eager ? "eager" : "lazy"}

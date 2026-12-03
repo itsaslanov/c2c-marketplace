@@ -62,7 +62,7 @@ async function Settings() {
         <Link href="/me" className="-ml-2 flex size-11 items-center justify-center text-ink">
           <Icon name="chevron-left" label={T.back} />
         </Link>
-        <h1 className="type-h3 text-ink-strong">{T.settingsTitle}</h1>
+        <p className="type-h3 text-ink-strong" aria-hidden="true">{T.settingsTitle}</p>
       </header>
 
       <div className="px-6 pt-3 pb-10 lg:page-container lg:flex lg:items-start lg:gap-16 lg:pt-12 lg:pb-24">
@@ -82,7 +82,7 @@ async function Settings() {
         </nav>
 
         <div className="flex-1 lg:rounded-lg lg:border lg:border-line lg:bg-card lg:p-10">
-          <h1 className="type-h1 mb-7 hidden text-ink-strong lg:block">{T.profileAndAccount}</h1>
+          <h1 className="type-h1 mb-7 text-ink-strong max-lg:sr-only">{T.profileAndAccount}</h1>
           {/* M21 / M22: warned or suspended banner above the profile */}
           <AccountStatusBanner
             status={user.status}

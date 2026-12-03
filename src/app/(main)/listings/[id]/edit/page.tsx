@@ -61,8 +61,8 @@ async function EditGate({ params }: { params: Promise<{ id: string }> }) {
     <>
       <ListingFormMobileHeader title={T.editTitle} closeHref={`/listings/${id}`} cancelHref="/me/listings" />
       {/* D25 page head (same as D4): padding 48/120/32/120, H1 */}
-      <div className="page-container hidden pt-12 pb-8 lg:block">
-        <h1 className="type-h1 text-ink-strong">{T.editTitle}</h1>
+      <div className="page-container lg:pt-12 lg:pb-8">
+        <h1 className="type-h1 text-ink-strong max-lg:sr-only">{T.editTitle}</h1>
       </div>
       <div className="lg:page-container lg:pb-24">
         {user.status === "suspended" ? (
