@@ -235,7 +235,7 @@ export function ChatRoomView({ roomId, meId, isSeller, other, listing, initial, 
             <Avatar size={36} src={other.avatarUrl} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="type-label-m truncate text-ink-strong">{other.name}</span>
+            <h1 className="type-label-m truncate text-ink-strong">{other.name}</h1>
             <span className="type-body-s truncate text-muted">{other.sub}</span>
           </div>
           <ChatMoreMenu person={{ id: other.id, name: other.name, avatarUrl: other.avatarUrl, sub: other.sub }} blocked={iBlocked} onBlockedChange={(b) => {

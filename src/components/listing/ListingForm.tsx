@@ -276,13 +276,14 @@ export function ListingForm({ listingId, initial, initialPhotos = [], maps = { m
 }
 
 // Mobile header (M4 / M28): close (x) · title (H3) · optional "Cancel" (Label/S muted), 56 high.
+// The title is visual only: the page head below holds the <h1> (screen-reader-only on mobile).
 export function ListingFormMobileHeader({ title, closeHref = "/", cancelHref }: { title: string; closeHref?: string; cancelHref?: string }) {
   return (
     <header className="flex h-14 items-center gap-1 pr-4 pl-1 lg:hidden">
       <Link href={closeHref} className="flex size-11 items-center justify-center rounded-full text-ink">
         <Icon name="x" label="Close" />
       </Link>
-      <h1 className="type-h3 flex-1 text-ink-strong">{title}</h1>
+      <p className="type-h3 flex-1 text-ink-strong" aria-hidden="true">{title}</p>
       {cancelHref && (
         <Link href={cancelHref} className="type-label-s text-muted">
           {T.cancel}

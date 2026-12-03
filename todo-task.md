@@ -58,7 +58,7 @@ To build, in this order:
 2. ✅ 🤖 **robots.txt + sitemap.xml** (done; admin also sends `X-Robots-Tag: noindex`) (`src/app/robots.ts`, `src/app/sitemap.ts`): disallow `/admin`, `/me`, `/chat`,
    `/login`, `/onboarding`, `/api`; sitemap = active, non-hidden, non-deleted listings + public pages.
    Plus `robots: { index: false }` in the admin layout metadata.
-3. 🔎 **SEO per listing**: `generateMetadata` on `/listings/[id]` (title, description, `og:image` = first photo, none
+3. ✅ 🔎 **SEO per listing** (done; streamed 404s stay HTTP 200 + noindex, a Next streaming limit): `generateMetadata` on `/listings/[id]` (title, description, `og:image` = first photo, none
    for hidden listings) and `/users/[id]`. Audit: 13 `alt=""` (fine only for decorative images), exactly one `<h1>` per page.
 4. 🤝 **Reviews after an "undo"**: setting a sold listing back to active / reserved clears `buyerId`, but existing
    reviews stay. Decided: block un-selling once a review exists (server check + disabled menu item with a reason).

@@ -24,6 +24,19 @@ export const LISTING_COPY = {
   photoFailed: "Upload failed",
   photoUnreadable: "Couldn't read this photo. Try a JPG or PNG.",
   removePhoto: "Remove photo",
+  /** Alt text: a gallery photo ("Desk chair, photo 2 of 5"; just the title when there is one photo). */
+  photoAlt: (title: string, n: number, total: number) => (total > 1 ? `${title}, photo ${n} of ${total}` : title),
+  /** Alt text: a photo preview in the sell / edit form. */
+  photoPreviewAlt: (n: number) => `Photo ${n}`,
+  /** <title> when the listing is missing, hidden or blocked (the page itself 404s). */
+  notFoundTitle: "Listing not found",
+  /** Meta / og description: "₩25,000 · Good · Mapo-gu, Seoul. Solid oak desk…" (cut to ~160 characters). */
+  metaDescription: (price: string, condition: string, area: string, text: string) => {
+    const head = `${price} · ${condition} · ${area}. `;
+    const body = text.replace(/\s+/g, " ").trim();
+    const room = 160 - head.length;
+    return head + (body.length > room ? `${body.slice(0, room - 1).trimEnd()}…` : body);
+  },
   cover: "Cover",
   title: "Title",
   titlePlaceholder: "Wooden desk chair, solid and comfy",
