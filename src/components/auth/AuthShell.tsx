@@ -8,8 +8,8 @@ import { cn } from "@/lib/cn";
 // Mobile (M14/M15): no card, padding 24 sides; top padding 96 (sign in) or 56 (code screen, back arrow).
 type AuthShellProps = {
   children: React.ReactNode;
-  /** Desktop top-nav "Back" link (D14). */
-  back?: { href: string; label: string };
+  /** Desktop top-nav "Back": a fixed link (D14) or a ready element (sign in: back to ?next). */
+  back?: { href: string; label: string } | React.ReactNode;
   /** M14 starts lower (96) than M15 (56, which has a back arrow on top). */
   mobileTop?: "sign-in" | "code";
 };
@@ -20,10 +20,12 @@ export function AuthShell({ children, back, mobileTop = "sign-in" }: AuthShellPr
       <header className="page-container hidden items-center py-5 lg:flex">
         <Wordmark />
         <span className="flex-1" />
-        {back && (
+        {back && typeof back === "object" && "href" in back ? (
           <Link href={back.href} className="type-label-m text-muted hover:text-ink">
             {back.label}
           </Link>
+        ) : (
+          back
         )}
       </header>
 
