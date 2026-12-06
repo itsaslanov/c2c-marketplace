@@ -47,7 +47,7 @@ export function CookieNotice({ aboveTabBar = false }: { aboveTabBar?: boolean })
         <div
           role="region"
           aria-label={T.title}
-          className="pointer-events-auto flex w-full max-w-[880px] flex-col gap-4 rounded-lg border border-line bg-card p-4 shadow-lg sm:flex-row sm:items-center sm:gap-6 sm:py-4 sm:pr-4 sm:pl-5"
+          className="pointer-events-auto flex w-full max-w-[880px] flex-col gap-4 rounded-lg border border-line bg-card p-4 shadow-lg dark:shadow-none sm:flex-row sm:items-center sm:gap-6 sm:py-4 sm:pr-4 sm:pl-5"
         >
           <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">

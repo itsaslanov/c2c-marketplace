@@ -106,7 +106,7 @@ export function PhotoPicker({ items, setItems, error }: Props) {
           <div key={p.id} className={cn(tile, "bg-surface")}>
             <img src={p.preview} alt={T.photoPreviewAlt(i + 1)} className={cn("size-full object-cover", p.status !== "done" && "opacity-60")} />
             {i === 0 && p.status === "done" && (
-              <span className="type-label-s absolute bottom-1.5 left-1.5 rounded-pill bg-brand px-2 py-0.5 text-action-ink">{T.cover}</span>
+              <span className="type-label-s absolute bottom-1.5 left-1.5 rounded-pill bg-action px-2 py-0.5 text-action-ink">{T.cover}</span>
             )}
             {p.status === "uploading" && (
               <span className="type-meta absolute inset-x-0 bottom-0 bg-card/80 py-1 text-center text-ink">{T.photoUploading}</span>
@@ -119,7 +119,7 @@ export function PhotoPicker({ items, setItems, error }: Props) {
             <button
               type="button"
               onClick={() => remove(p)}
-              className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-card text-ink shadow-sm"
+              className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-card text-ink shadow-sm dark:shadow-none dark:ring-1 dark:ring-line"
             >
               <Icon name="x" size={16} label={T.removePhoto} />
             </button>

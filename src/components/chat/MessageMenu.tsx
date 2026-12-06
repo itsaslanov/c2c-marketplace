@@ -42,7 +42,7 @@ export function MessageMenu({ open, onClose, mine, text, actions, onAction }: Pr
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label={T.messageActions}
-      className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-4 backdrop:bg-ink-strong/45 open:flex open:items-center"
+      className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-4 backdrop:bg-scrim/45 open:flex open:items-center"
     >
       <div className={cn("flex w-full flex-col gap-2", mine ? "items-end" : "items-start")} onClick={(e) => e.target === e.currentTarget && onClose()}>
         <div

@@ -9,7 +9,7 @@ export function chipStyles({ selected = false, variant = "category", className }
     "type-label-s inline-flex shrink-0 items-center justify-center gap-1.5 rounded-pill whitespace-nowrap transition",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-strong",
     variant === "category"
-      ? cn("h-9 px-4", selected ? "bg-brand text-action-ink" : "bg-surface text-ink hover:brightness-95")
+      ? cn("h-9 px-4", selected ? "bg-action text-action-ink" : "bg-surface text-ink hover:brightness-95")
       : cn("border px-3.5 py-2", selected ? "border-ink-strong bg-ink-strong text-card" : "border-line bg-card text-ink-strong hover:bg-surface"),
     className,
   );

@@ -74,7 +74,7 @@ export function ListingCard({
           <span
             className={cn(
               "absolute top-2 left-2 rounded-pill px-2.5 py-[5px] text-[13px] leading-4 font-semibold",
-              sold ? "bg-ink-strong text-card" : "bg-brand text-action-ink",
+              sold ? "bg-ink-strong text-card" : "bg-action text-action-ink",
             )}
           >
             {sold ? "Sold" : "Reserved"}

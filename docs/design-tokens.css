@@ -8,7 +8,7 @@
   --color-card: #ffffff;
   --color-ink: #1f2328;
   --color-ink-strong: #111418;
-  --color-muted: #6b7280;
+  --color-muted: #646b77; /* Figma #6b7280, darkened for WCAG AA on surface */
   --color-line: #e5e7eb;
   --color-action: #1e6b4f;
   --color-action-ink: #ffffff;
@@ -19,7 +19,7 @@
   --color-brand: #1e6b4f;
   --color-brand-soft: #e8f3ec;
   --color-star: #f5b400;
-  --color-danger: #d92d20;
+  --color-danger: #c8291d; /* Figma #d92d20, darkened for WCAG AA on danger-soft */
   /* cond-* colours are no longer used: Condition is a one-colour 4-dot meter */
   --color-cond-new-bg: #e3f4e9;
   --color-cond-new-ink: #17784a;
@@ -61,3 +61,5 @@
    Label/M     | Funnel Sans SemiBold      | 15/20 | 0
    Label/S     | Funnel Sans Medium        | 13/16 | 0
 */
+
+/* Dark theme (not in Figma): the .dark block in src/app/globals.css is its source of truth. */

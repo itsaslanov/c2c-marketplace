@@ -20,7 +20,7 @@ import { NotificationList } from "./NotificationList";
 function Badge({ count }: { count: number }) {
   if (count === 0) return null;
   return (
-    <span className="type-label-s absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-action-ink">
+    <span className="type-label-s absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger-solid px-1 text-action-ink">
       {count > 9 ? "9+" : count}
     </span>
   );
