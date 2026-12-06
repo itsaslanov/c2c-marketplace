@@ -35,7 +35,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 const priceField =
   "type-body-m h-12 w-full min-w-0 rounded-md border border-line bg-card px-3.5 text-ink-strong outline-none placeholder:text-muted focus:border-ink-strong";
 
-export function SearchToolbar({ filters }: { filters: FeedFilters }) {
+export function SearchToolbar({ filters, loggedIn }: { filters: FeedFilters; loggedIn: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [areaOpen, setAreaOpen] = useState(false);
@@ -172,6 +172,7 @@ export function SearchToolbar({ filters }: { filters: FeedFilters }) {
         onClose={() => setAreaOpen(false)}
         city={draft.city}
         district={draft.district}
+        loggedIn={loggedIn}
         onSelect={(city, district) => setDraft((d) => ({ ...d, city, district }))}
       />
     </>

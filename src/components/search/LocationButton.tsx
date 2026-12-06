@@ -11,7 +11,17 @@ import { AreaPicker } from "./AreaPicker";
 // Opens the area picker (M37) and applies the choice to the URL (home feed or search).
 // variant "row"   (M1 home): pin + Label/S + chevron-down, gap 6.
 // variant "field" (D1 / D26 sidebar "Location"): 44 high, radius 8, border line, pin + Body/M + chevron.
-export function LocationButton({ filters, basePath = "/", variant }: { filters: FeedFilters; basePath?: string; variant: "row" | "field" }) {
+export function LocationButton({
+  filters,
+  basePath = "/",
+  variant,
+  loggedIn,
+}: {
+  filters: FeedFilters;
+  basePath?: string;
+  variant: "row" | "field";
+  loggedIn: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const label = areaFilterLabel(filters.city, filters.district);
@@ -35,6 +45,7 @@ export function LocationButton({ filters, basePath = "/", variant }: { filters: 
         onClose={() => setOpen(false)}
         city={filters.city}
         district={filters.district}
+        loggedIn={loggedIn}
         onSelect={(city, district) => router.push(feedHref({ ...filters, city, district }, basePath), { scroll: false })}
       />
     </>
