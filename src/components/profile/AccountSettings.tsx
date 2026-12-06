@@ -20,6 +20,8 @@ import { useLinkKakao } from "@/components/account/LinkKakao";
 import { LINK_KAKAO_COPY } from "@/constants/auth";
 import { REPORT_COPY as SAFETY } from "@/constants/reports";
 import { unblockUser } from "@/lib/safety/actions";
+import { ThemeSwitch } from "@/components/settings/ThemeSwitch";
+import { THEME_COPY } from "@/constants/copy";
 
 // Figma M18 / D17 · Account settings. Body gap 28: photo block · Profile · Account · Preferences · footer actions.
 // Sections: H3 title, 8 space, SettingsRows (14/0 padding, bottom border).
@@ -145,6 +147,11 @@ export function AccountSettings({ data }: { data: AccountSettingsData }) {
       </Section>
 
       <Section title={T.sectionPreferences}>
+        {/* Not in Figma: Appearance. Stacked (label, then full-width control) so it fits 390. */}
+        <div className="flex flex-col gap-2.5 border-b border-line py-3.5">
+          <span className="type-body-s text-muted">{THEME_COPY.appearance}</span>
+          <ThemeSwitch />
+        </div>
         <SettingsRow label={T.language} value={T.english} action={<span className="type-body-s text-muted">{T.moreSoon}</span>} />
       </Section>
 

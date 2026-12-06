@@ -18,7 +18,7 @@ export function Checkbox({ label, size = "m", className, ...props }: CheckboxPro
           type="checkbox"
           className={cn(
             "peer size-full cursor-pointer appearance-none rounded-[6px] border border-line bg-card transition",
-            "checked:border-brand checked:bg-brand",
+            "checked:border-action checked:bg-action",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-strong",
           )}
           {...props}

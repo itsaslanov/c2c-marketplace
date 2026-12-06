@@ -84,6 +84,10 @@ Naver Maps, chat, hosting/deploy. Keep code ready for them but don't add their p
 - Done (branch feat/naver-maps): Naver Maps for the meet-up spot: place search + map with pin in the sell/edit form
   (`MeetSpotPicker`), static map preview + bigger map / "Open in Naver Map" on the listing page, "Use my current location"
   in the form and the area picker (city + district only). `src/lib/maps/`, setup `docs/naver-maps-setup.md`.
+- Done: dark mode. next-themes (class on <html>, System default), `.dark` token overrides in
+  `globals.css` (components need no `dark:` classes), Settings → Preferences → Appearance (`ThemeSwitch`), desktop nav
+  toggle (`ThemeToggle`). White text on fills uses `bg-action` / `bg-danger-solid`, never `bg-brand` / `bg-danger`;
+  overlays use `bg-scrim`, not `bg-ink-strong`.
 - Next: see todo-task.md.
 - After test mode: see todo-task.md.
   Keep this list updated as work is finished.

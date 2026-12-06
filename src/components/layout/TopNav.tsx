@@ -4,11 +4,12 @@ import { buttonStyles } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NavAvatar } from "./NavAvatar";
+import { ThemeToggle } from "./ThemeToggle";
 import { TopNavSearch, TopNavSearchView } from "./TopNavSearch";
 import { Wordmark } from "./Wordmark";
 
 // Figma D1 "top nav": 72 high, card bg, bottom border, gap 32.
-// Wordmark · search (fill, 44, pill, bg) · heart · chat · "Sell an item" (Primary M) · avatar 36.
+// Wordmark · search (fill, 44, pill, bg) · theme toggle (not in Figma) · heart · chat · "Sell an item" (Primary M) · avatar 36.
 // Desktop only; mobile uses the TabBar + each screen's own app bar.
 export function TopNav() {
   return (
@@ -22,6 +23,7 @@ export function TopNav() {
         </Suspense>
 
         <nav className="flex items-center gap-2">
+          <ThemeToggle />
           <Link href="/me/saved" className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface">
             <Icon name="heart" label="Saved" />
           </Link>

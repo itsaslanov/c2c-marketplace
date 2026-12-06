@@ -9,7 +9,7 @@ const types: Record<ButtonType, string> = {
   secondary: "bg-card text-ink border border-line hover:bg-surface",
   tonal: "bg-surface text-ink hover:brightness-95",
   // Not in the Foundations sheet: destructive confirms (e.g. "Delete listing"). Danger token, same shape.
-  danger: "bg-danger text-action-ink hover:brightness-110",
+  danger: "bg-danger-solid text-action-ink hover:brightness-110",
 };
 
 const sizes: Record<ButtonSize, string> = {

@@ -1,9 +1,14 @@
 @import "tailwindcss";
 
+/* Dark mode: next-themes puts class="dark" on <html> (System / Light / Dark in Settings). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ---------------------------------------------------------------------------
    Design tokens: copied from docs/design-tokens.css (Figma variables, Bozor v1).
-   Change them there first, then here. Light theme only (the design has no dark mode).
+   Change them there first, then here. The design is light only; the dark values live in `.dark` below.
    Usage: bg-surface, text-ink, border-line, rounded-md, …
+   Every text pairing meets WCAG AA (4.5:1) in both themes; muted + danger are a shade darker than
+   Figma for that (muted was 4.4:1 on surface, danger 4.1:1 on danger-soft).
    --------------------------------------------------------------------------- */
 @theme {
   /* Color */
@@ -12,7 +17,7 @@
   --color-card: #ffffff;
   --color-ink: #1f2328;
   --color-ink-strong: #111418;
-  --color-muted: #6b7280;
+  --color-muted: #646b77;
   --color-line: #e5e7eb;
   --color-action: #1e6b4f;
   --color-action-ink: #ffffff;
@@ -23,7 +28,7 @@
   --color-brand: #1e6b4f;
   --color-brand-soft: #e8f3ec;
   --color-star: #f5b400;
-  --color-danger: #d92d20;
+  --color-danger: #c8291d;
   /* cond-* are not used by Condition (one-colour meter); Badge + StatusBanner tones use them. */
   --color-cond-new-bg: #e3f4e9;
   --color-cond-new-ink: #17784a;
@@ -34,6 +39,7 @@
 
   /* Not Figma variables: raw hex used in 01 Foundations, named here so code has no magic values. */
   --color-danger-soft: #fde8e8; /* Badge danger, StatusBanner suspended */
+  --color-danger-solid: #c8291d; /* red fills with white text (danger Button, bell count); = danger in light */
   --color-kakao: #fee500; /* Kakao brand yellow (SocialButton, Kakao verified badge) */
   --color-kakao-ink: #191919;
   --color-scrim: #000000; /* photo overlays, e.g. "1 / 5" counter at 55% */
@@ -176,4 +182,36 @@
   body {
     @apply bg-bg font-sans text-ink antialiased;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Dark theme: overrides only the colours that change. Utilities read var(--color-*), so every
+   token class (bg-card, text-muted, …) switches by itself; components need no dark: classes.
+   Unchanged on purpose: inv-* (green bands), star, kakao, scrim, photos.
+   Fills with white text use action / danger-solid (brand + danger get lighter here to read as text).
+   Shadows don't show on a dark page: cards stand out by a lighter surface + border-line, and the few
+   shadowed elements (round buttons on photos, cookie notice, switch knob) swap to dark:shadow-none + a line.
+   --------------------------------------------------------------------------- */
+.dark {
+  --color-bg: #0f1412; /* dark grey with a hint of the brand green, not pure black */
+  --color-surface: #171d1a; /* chips, inputs, sidebar */
+  --color-card: #1b2320; /* a step lighter than the page */
+  --color-ink: #e6ebe8; /* 15.4:1 on bg */
+  --color-ink-strong: #f5f7f6;
+  --color-muted: #9ba6a1; /* ≥ 6.3:1 on every surface */
+  --color-line: #2b3531;
+  --color-action: #1e7a57; /* white text 5.3:1 */
+  --color-brand: #5cc29a; /* links, accents, decorative fills: 7.3:1 on card */
+  --color-brand-soft: #14261e;
+  --color-danger: #f2655a; /* text: 5.2:1 on card */
+  --color-danger-soft: #2e1513;
+  --color-danger-solid: #c2382d; /* white text 5.4:1 */
+  --color-cond-new-bg: #12291d;
+  --color-cond-new-ink: #7fd6a6;
+  --color-cond-good-bg: #152238;
+  --color-cond-good-ink: #8db4f5;
+  --color-cond-fair-bg: #2e2210;
+  --color-cond-fair-ink: #f0b45e;
+
+  color-scheme: dark; /* native inputs, scrollbars, date pickers */
 }

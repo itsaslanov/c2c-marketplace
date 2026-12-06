@@ -20,6 +20,8 @@ import {
   Laptop,
   MapPin,
   MessageCircle,
+  Monitor,
+  Moon,
   Pencil,
   Plus,
   Search,
@@ -31,6 +33,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Star,
+  Sun,
   Tag,
   Trash2,
   Truck,
@@ -88,6 +91,10 @@ const icons = {
   // Not in Figma: full-screen photo viewer.
   "zoom-in": ZoomIn,
   "zoom-out": ZoomOut,
+  // Not in Figma: theme (Settings → Appearance, desktop nav toggle).
+  sun: Sun,
+  moon: Moon,
+  monitor: Monitor,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

@@ -15,7 +15,7 @@ export function MobileHomeHeader() {
         <NotificationBell variant="link" className="-mr-2.5" />
       </div>
 
-      <div className="flex flex-col gap-4 px-4 pt-4">
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
         <p className="type-h1 text-ink-strong">{HOME_COPY.mobileHeadline}</p>
 
         {/* search field: 52 high, pill, padding 0/6/0/16, gap 12 */}

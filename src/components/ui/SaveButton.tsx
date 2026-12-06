@@ -86,7 +86,7 @@ export function SaveButton({ listingId, initialSaved, initialCount, variant = "c
       className={cn(
         "flex shrink-0 items-center justify-center",
         failed ? "text-danger" : "text-ink",
-        variant === "round" ? "size-10 rounded-full bg-card shadow-sm" : "size-12 rounded-md border border-line bg-card hover:bg-surface",
+        variant === "round" ? "size-10 rounded-full bg-card shadow-sm dark:shadow-none dark:ring-1 dark:ring-line" : "size-12 rounded-md border border-line bg-card hover:bg-surface",
         className,
       )}
     >
