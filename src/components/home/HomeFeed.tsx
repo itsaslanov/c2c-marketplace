@@ -27,13 +27,13 @@ export async function HomeFeed({ searchParams }: { searchParams: Promise<Record<
   return (
     <div className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
       <aside className="hidden w-60 shrink-0 lg:block">
-        <FilterSidebar filters={filters} />
+        <FilterSidebar filters={filters} loggedIn={!!session} />
       </aside>
 
       <div className="min-w-0 flex-1">
         {/* M1 "location" row (pin + area + chevron), right under the search field. Mobile only. */}
         <div className="flex px-4 pt-4 lg:hidden">
-          <LocationButton filters={filters} variant="row" />
+          <LocationButton filters={filters} variant="row" loggedIn={!!session} />
         </div>
         <CategoryChips filters={filters} />
 

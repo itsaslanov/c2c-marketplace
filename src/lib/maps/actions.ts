@@ -22,10 +22,13 @@ export async function searchMeetPlaces(query: string): Promise<{ ok: true; place
 /**
  * "Use my current location" (sell form, area picker): coordinates → city + district.
  * The coordinates are used for this one lookup only: not stored, not logged (decided, Privacy Policy).
+ * Logged-in users only: every call spends our Naver quota, so guests (and bots) can't run it.
  */
 export async function locateArea(lat: number, lng: number): Promise<{ ok: true; city: string; district: string | null } | Fail> {
   if (!GEOLOCATION_ENABLED) return { ok: false, error: MAP_COPY.errors.off }; // switched off: the buttons are hidden too
   if (typeof lat !== "number" || typeof lng !== "number" || !isInKorea(lat, lng)) return { ok: false, error: MAP_COPY.errors.outside };
+  const session = await getSession();
+  if (!session) return { ok: false, error: MAP_COPY.errors.login };
   const area = await reverseGeocode(lat, lng);
   return area ? { ok: true, city: area.city, district: area.district } : { ok: false, error: MAP_COPY.errors.unknownArea };
 }

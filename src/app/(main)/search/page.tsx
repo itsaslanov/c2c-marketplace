@@ -74,14 +74,14 @@ async function SearchView({ searchParams }: { searchParams: Promise<Record<strin
 
       <div className="lg:page-container lg:flex lg:gap-12 lg:pb-24">
         <aside className="hidden w-60 shrink-0 lg:block">
-          <FilterSidebar filters={filters} basePath="/search" />
+          <FilterSidebar filters={filters} basePath="/search" loggedIn={!!session} />
         </aside>
 
         {/* M31 body: padding 8/20, gap 16 */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-2 pb-8 lg:gap-6 lg:p-0">
           <div className="flex flex-col gap-4 lg:hidden">
             <SearchBox key={filters.q ?? ""} filters={filters} />
-            <SearchToolbar key={query} filters={filters} />
+            <SearchToolbar key={query} filters={filters} loggedIn={!!session} />
           </div>
 
           <div className="hidden items-center justify-between lg:flex">

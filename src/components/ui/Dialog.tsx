@@ -19,9 +19,18 @@ function useDialog(open: boolean) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open) {
+      // Open but not modal (e.g. the page was hidden and shown again after a navigation): it would sit in the
+      // page under other content with no backdrop. Reopen it as a modal so it goes back to the top layer.
+      if (dialog.open && !dialog.matches(":modal")) dialog.close();
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) dialog.close();
   }, [open]);
+  // Close on unmount, or when Next hides the page on navigation: a dialog must not outlive its page.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
   return ref;
 }
 
