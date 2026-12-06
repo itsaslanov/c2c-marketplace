@@ -13,6 +13,7 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(login);
 }
 
+// Changing this list? Update LOGIN_REQUIRED in src/lib/return-to.ts too (sign-in "Back" skips these pages).
 export const config = {
   matcher: ["/chat", "/chat/:path*", "/reviews/:path*", "/me/:path*", "/admin/:path*", "/admin-verify", "/listings/new", "/listings/:id/edit", "/onboarding", "/account/restore"],
 };
