@@ -26,7 +26,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 const fieldClass = "flex h-11 items-center rounded-sm border border-line bg-card px-3";
 
 /** basePath: "/" (home, D1) or "/search" (D26). */
-export function FilterSidebar({ filters, basePath = "/" }: { filters: FeedFilters; basePath?: string }) {
+export function FilterSidebar({ filters, basePath = "/", loggedIn }: { filters: FeedFilters; basePath?: string; loggedIn: boolean }) {
   const router = useRouter();
   const go = (next: FeedFilters) => router.push(feedHref(next, basePath), { scroll: false });
 
@@ -45,7 +45,7 @@ export function FilterSidebar({ filters, basePath = "/" }: { filters: FeedFilter
   return (
     <div className="flex flex-col gap-8">
       <Group title={FILTER_COPY.location}>
-        <LocationButton filters={filters} basePath={basePath} variant="field" />
+        <LocationButton filters={filters} basePath={basePath} variant="field" loggedIn={loggedIn} />
       </Group>
 
       <Group title={FILTER_COPY.category}>

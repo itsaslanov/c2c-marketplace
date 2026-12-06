@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ResponsiveDialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
@@ -14,12 +15,14 @@ import { GEOLOCATION_ENABLED, NAVER_MAP_KEY_ID, getBrowserPosition } from "@/lib
 // "All of <city>" + districts. Rows: padding 14/0, gap 10, bottom border; selected = Label/M ink-strong + check.
 // "Use my current location" (pin + Label/M brand, above the list): browser GPS once → city + district via Naver reverse
 // geocoding; the coordinates are never stored (decided). Shown only when Naver Maps is set up.
+// Guests who tap it go to /login first (the lookup spends our Naver quota); picking from the list stays open to everyone.
 type Props = {
   open: boolean;
   onClose: () => void;
   city?: string;
   district?: string;
   onSelect: (city?: string, district?: string) => void;
+  loggedIn: boolean;
 };
 
 function Row({ label, selected, onClick, chevron }: { label: string; selected?: boolean; onClick: () => void; chevron?: boolean }) {
@@ -34,7 +37,8 @@ function Row({ label, selected, onClick, chevron }: { label: string; selected?: 
   );
 }
 
-export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
+export function AreaPicker({ open, onClose, city, district, onSelect, loggedIn }: Props) {
+  const router = useRouter();
   // Which city's districts are shown (step 2); null = city list (step 1).
   const [browsing, setBrowsing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -54,6 +58,11 @@ export function AreaPicker({ open, onClose, city, district, onSelect }: Props) {
   };
 
   async function useLocation() {
+    if (!loggedIn) {
+      close(); // don't leave the sheet open on the page we leave
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
     setLocating(true);
     setLocateError(undefined);
     try {
