@@ -68,3 +68,18 @@ export const COOKIE_NOTICE_COPY = {
 } as const;
 /** localStorage key: set once the notice is dismissed. Bump the version to show it again after a change. */
 export const COOKIE_NOTICE_STORAGE_KEY = "cookie-notice-v1";
+
+/** Theme: Settings → Preferences → Appearance (segmented control) + the desktop nav toggle. */
+export const THEME_OPTIONS = [
+  { value: "system", label: "System", icon: "monitor" },
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+] as const;
+
+export type ThemeValue = (typeof THEME_OPTIONS)[number]["value"];
+
+export const THEME_COPY = {
+  appearance: "Appearance",
+  toDark: "Switch to dark mode",
+  toLight: "Switch to light mode",
+} as const;

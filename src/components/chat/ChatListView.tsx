@@ -110,7 +110,7 @@ export function ChatListView({ initial, variant }: { initial: ChatListItem[]; va
                   <div className="flex items-center gap-2">
                     <span className={cn("type-body-s flex-1 truncate", unread ? "text-ink-strong" : "text-muted")}>{i.lastMessage}</span>
                     {unread && (
-                      <span className="type-label-s flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-card">{i.unread > 9 ? "9+" : i.unread}</span>
+                      <span className="type-label-s flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-action-ink">{i.unread > 9 ? "9+" : i.unread}</span>
                     )}
                   </div>
                 </div>

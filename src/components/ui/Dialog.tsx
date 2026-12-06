@@ -32,7 +32,7 @@ function onBackdropClick(onClose: () => void) {
   };
 }
 
-const backdrop = "backdrop:bg-ink-strong/40 open:flex";
+const backdrop = "backdrop:bg-scrim/40 open:flex";
 
 // BottomSheet: full width, radius 24 on top, padding 28/24/36/24, gap 16, title Heading/H2.
 export function BottomSheet({ open, onClose, title, children, className }: DialogProps) {

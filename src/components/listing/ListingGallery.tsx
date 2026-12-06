@@ -11,7 +11,7 @@ import { PhotoViewer } from "./PhotoViewer";
 // Figma M2 "gallery" (390×400, swipeable, round 40px buttons, "1 / 5" counter)
 // and D2 "gallery" (664×560 photo radius 16 + 154×116 thumbnails, gap 16, selected = brand border).
 // Tapping a photo opens the full-screen PhotoViewer (zoom, swipe) at that photo.
-const roundButton = "flex size-10 items-center justify-center rounded-full bg-card text-ink shadow-sm";
+const roundButton = "flex size-10 items-center justify-center rounded-full bg-card text-ink shadow-sm dark:shadow-none dark:ring-1 dark:ring-line";
 
 function SharePhotoButton() {
   const [copied, setCopied] = useState(false);
