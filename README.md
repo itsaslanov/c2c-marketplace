@@ -1,36 +1,146 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="src/app/icon.svg" alt="Kiwi" width="72" />
+</p>
 
-## Getting Started
+<h1 align="center">Kiwi</h1>
 
-First, run the development server:
+<p align="center">
+  Buy and sell secondhand items with foreigners living in Korea.<br />
+  <a href="https://kiwikorea.com"><strong>kiwikorea.com</strong></a>
+</p>
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+Kiwi is a Karrot-style secondhand marketplace for foreigners in Korea, in English. You post an item with a few photos, people nearby message you, and you meet up at a public spot to finish the deal. Sellers link a Kakao account to get a verified badge, and every deal can end with a review.
+
+## Features
+
+**Buying and selling**
+- Listings with up to 5 photos, compressed to WebP in the browser before upload
+- Four condition levels (New, Good, Fair, For parts), each with a fixed description
+- Home feed and search with category, area, price and condition filters, sorted by newest or price
+- Cursor-paged feed: 20 items per page, the first 3 pages load while scrolling, then a "Load more items" button
+- Meet-up spot picked from Naver place search, with a map preview on the listing page
+- Mark as reserved or sold, choose who bought it, save items, and get notified about price drops
+
+**Chat and deals**
+- One chat per buyer and listing, with price offers the seller can accept or decline
+- Edit a message within 15 minutes, copy it, or delete it for everyone
+- Reviews only after a sale, from the seller or the chosen buyer, one each per deal
+- In-app notifications for messages, offers, reviews, price drops and warnings
+
+**Accounts and safety**
+- Sign in with Kakao, Google, or a 6-digit email code. No passwords
+- Selling requires a linked Kakao account, which also shows the verified badge
+- Report listings, users and messages, and block users in both directions
+- Logged-in devices list, account deletion with a grace period, and a nightly purge
+- Light and dark theme that follows the system setting
+
+**Admin** (`/admin`)
+- Dashboard with open reports, daily activity and a 30-day listings chart
+- Reports queue: dismiss, warn, suspend for 7 days, ban, or hide the listing
+- Listings, users and reviews pages, with a "possible review swap" flag
+- Warnings and suspensions carry a reason that the user sees in their banner
+- Every admin action is written to the audit log
+- A fresh email code is required before `/admin`, valid for 12 hours
+
+## Tech stack
+
+| Layer | Tech |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript |
+| Styling | Tailwind CSS 4 with design tokens, next-themes, Lucide icons |
+| Data | PostgreSQL on Supabase, Prisma 7 with the `pg` adapter |
+| Auth | Better Auth: Kakao, Google, email codes |
+| Email | Resend |
+| Photos | Supabase Storage through the S3 API, presigned uploads |
+| Maps | Naver Maps (map, static map, reverse geocoding) and NAVER API HUB local search |
+| Hosting | Vercel (functions in Tokyo), Vercel Cron |
+
+## How it works
+
+```
+Browser ──▶ Vercel edge (Seoul) ──▶ Next.js app (Tokyo) ──▶ Supabase Postgres
+   │                                     │
+   │                                     ├──▶ Better Auth ──▶ Kakao, Google, Resend
+   │                                     └──▶ Naver Maps and local search
+   │
+   └── photos (presigned upload) ──▶ Supabase Storage
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Pages are Server Components that read the database with Prisma and are cached by tag, so the feed loads from the cache and is refreshed the moment a listing changes. Every write goes through a Server Action that checks the session, the user's role and Kakao link, and the input before touching the database. Photos never pass through the server: the browser uploads them straight to storage with a short-lived signed link, and the database keeps only the file key. Chat uses polling that pauses when the tab is hidden and slows down while idle.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Getting started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Requirements:** Node.js 20+, a [Supabase](https://supabase.com/) project, and a [Resend](https://resend.com/) API key. Kakao, Google and Naver keys are optional: each feature turns on only when its keys are set.
 
-## Learn More
+```bash
+git clone https://github.com/itsaslanov/c2c-marketplace.git
+cd c2c-marketplace
+npm install            # also runs prisma generate
+cp .env.example .env   # then fill in your values
+npx prisma migrate deploy
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+- App: http://localhost:3000
+- Admin: http://localhost:3000/admin (after `npm run make-admin`)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To fill a local database with a demo seller and sample listings, run `npx prisma db seed`. The seed refuses to run against a remote database unless `ALLOW_SEED=1` is set, so it can't fill production by accident.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Environment variables
 
-## Deploy on Vercel
+See [`.env.example`](.env.example) for the full list. The important ones:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Supabase transaction pooler (port 6543), used by the app |
+| `DIRECT_URL` | yes | Supabase session pooler (port 5432), used for migrations |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | yes | Signs sessions; the site's full address |
+| `RESEND_API_KEY`, `EMAIL_FROM` | yes | Sends sign-in and admin codes |
+| `STORAGE_*`, `NEXT_PUBLIC_STORAGE_PUBLIC_URL` | yes | Photo storage through the S3 API (Supabase now, Cloudflare R2 later) |
+| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | optional | Kakao sign-in and the verified badge |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | Google sign-in |
+| `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `NAVER_MAP_CLIENT_SECRET` | optional | Maps and reverse geocoding |
+| `NAVER_SEARCH_CLIENT_ID`, `NAVER_SEARCH_CLIENT_SECRET` | optional | Meet-up place search |
+| `CRON_SECRET` | yes (production) | Protects the nightly purge route |
+| `DEV_LOGIN_CODES` | optional | Local only: prints sign-in codes in the terminal instead of emailing them |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Setup guides for the outside services are in [`docs/`](docs).
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm run make-admin` | Give an account the admin role |
+| `npm run purge:deleted` | Run the deleted-accounts purge locally |
+
+## Deployment
+
+Kiwi runs on Vercel. `vercel.json` places the functions in Tokyo (`hnd1`), next to the Supabase database, and schedules the nightly purge of deleted accounts. Add the variables from `.env.example` in the Vercel project settings and deploy from `main`.
+
+## Project structure
+
+```
+src/
+  app/
+    (main)/            Feed, listings, search, chat, profiles, /me pages, legal pages
+    (auth)/            Login, email code, onboarding, admin code, account restore
+    admin/             Dashboard, reports, listings, users, reviews, audit log
+    api/               Better Auth route, cron purge route
+  components/          UI by area (ui, listing, chat, admin, profile, ...)
+  lib/                 Server logic by area: queries and server actions
+  constants/           Fixed texts, categories, limits, legal texts
+  config/site.ts       Brand name, test mode, legal details
+  proxy.ts             Login redirects
+prisma/                Schema, migrations, seed
+docs/                  Design map, design tokens, Figma specs, setup guides
+```
+
+## Credits
+
+Brand name "Kiwi" and the kiwikorea.com domain by Shakhboz Shukhratov ([@SH-Shukhratov](https://github.com/SH-Shukhratov)).
